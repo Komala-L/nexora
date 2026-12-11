@@ -44,8 +44,8 @@ export const createUserReport = async ({
 
     if (!Array.isArray(evidenceFiles) || evidenceFiles.length < 1) {
         throw new ApiError(
-           400,
-           "At least one screenshot is required to submit a report."
+            400,
+            "At least one screenshot is required to submit a report."
         );
     }
 
@@ -56,10 +56,20 @@ export const createUserReport = async ({
         );
     }
 
-    const reportedUser = await User.findById(reportedUserId).select("_id");
+    const [reporter, reportedUser] = await Promise.all([
+        User.findById(reporterId).select("isDemoAccount").lean(),
+        User.findById(reportedUserId).select("_id isDemoAccount").lean(),
+    ]);
 
     if (!reportedUser) {
         throw new ApiError(404, "The user you want to report was not found.");
+    }
+
+    if (Boolean(reporter?.isDemoAccount) !== Boolean(reportedUser?.isDemoAccount)) {
+        throw new ApiError(
+            403,
+            "Demo accounts can only report other demo profiles."
+        );
     }
 
     const uploadedEvidence = [];

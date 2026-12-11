@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { loginUser } from "../../services/auth.service";
-import { useNavigate } from "react-router-dom";
+import { loginUser, demoLoginUser } from "../../services/auth.service";
+import { Link, useNavigate } from "react-router-dom";
 
 const getServerErrorTitle = (message) => {
     const normalizedMessage = message.toLowerCase();
@@ -37,6 +37,7 @@ const Login = () => {
     const [serverError, setServerError] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+    const [isDemoLoading, setIsDemoLoading] = useState(false);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -96,6 +97,25 @@ const Login = () => {
             );
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleDemoLogin = async () => {
+        setServerError("");
+        setSuccessMessage("");
+        setIsDemoLoading(true);
+
+        try {
+            await demoLoginUser();
+            await checkAuth();
+            navigate("/home", { replace: true });
+        } catch (error) {
+            console.error("Demo login failed:", error);
+            setServerError(
+                error.message || "Unable to launch demo account. Please try again."
+            );
+        } finally {
+            setIsDemoLoading(false);
         }
     };
 
@@ -265,10 +285,21 @@ const Login = () => {
                         {/* Submit */}
                         <button
                             type="submit"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isDemoLoading}
                             className="w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {isSubmitting ? "Logging in..." : "Login"}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleDemoLogin}
+                            disabled={isDemoLoading || isSubmitting}
+                            className="w-full rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-4 py-3 text-sm font-semibold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {isDemoLoading
+                                ? "Launching Bengaluru Demo..."
+                                : "Try 1-Click Demo Account (No Signup)"}
                         </button>
                     </form>
 
@@ -276,12 +307,12 @@ const Login = () => {
                     <div className="mt-6 space-y-5">
                         <p className="text-center text-sm text-slate-400">
                             Don't have an account?{" "}
-                            <a
-                                href="/register"
+                            <Link
+                                to="/register"
                                 className="font-semibold text-indigo-300 transition hover:text-cyan-300"
                             >
                                 Create an account
-                            </a>
+                            </Link>
                         </p>
 
                         <div className="border-t border-white/10 pt-5">

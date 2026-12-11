@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { demoLoginUser } from "../../services/auth.service";
 import {
     ArrowDown,
     ArrowRight,
@@ -129,6 +131,26 @@ function Navbar() {
 }
 
 function LandingPage() {
+    const navigate = useNavigate();
+    const { checkAuth } = useAuth();
+    const [isDemoLoading, setIsDemoLoading] = useState(false);
+
+    const handleDirectDemo = async () => {
+        if (isDemoLoading) return;
+        setIsDemoLoading(true);
+
+        try {
+            await demoLoginUser();
+            await checkAuth();
+            navigate("/home", { replace: true });
+        } catch (error) {
+            console.error("Direct demo launch failed:", error);
+            navigate("/login");
+        } finally {
+            setIsDemoLoading(false);
+        }
+    };
+
     return (
         <main className="nexora-landing">
             <Navbar />
@@ -183,12 +205,15 @@ function LandingPage() {
                             Start connecting <ArrowRight size={18} />
                         </Link>
 
-                        <a
-                            href="#features"
-                            className="hero-secondary-button"
+                        <button
+                            type="button"
+                            onClick={handleDirectDemo}
+                            disabled={isDemoLoading}
+                            className="hero-secondary-button cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            Explore Nexora <ArrowDown size={16} />
-                        </a>
+                            {isDemoLoading ? "Launching Demo..." : "Try Live Demo (No Signup)"}{" "}
+                            <Sparkles size={16} />
+                        </button>
                     </motion.div>
 
                     <motion.div

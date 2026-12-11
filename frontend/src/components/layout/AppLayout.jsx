@@ -1,12 +1,11 @@
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
+import MobileNav from "./MobileNav";
 
 const AppLayout = () => {
     const location = useLocation();
-
-    const isChatPage =
-        location.pathname.startsWith("/messages/");
+    const isChatPage = location.pathname.startsWith("/messages/");
 
     return (
         <div className="h-screen bg-slate-50">
@@ -21,14 +20,16 @@ const AppLayout = () => {
                     <main
                         className={
                             isChatPage
-                                ? "min-h-0 flex-1 overflow-hidden p-4 sm:p-6 lg:p-8"
-                                : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8"
+                                ? "min-h-0 flex-1 overflow-hidden p-4 pb-20 sm:p-6 lg:p-8 lg:pb-8"
+                                : "min-h-0 flex-1 overflow-y-auto p-4 pb-20 sm:p-6 lg:p-8 lg:pb-8"
                         }
                     >
                         <Outlet />
                     </main>
                 </div>
             </div>
+
+            <MobileNav />
         </div>
     );
 };

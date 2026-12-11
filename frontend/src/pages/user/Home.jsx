@@ -29,7 +29,7 @@ const Home = () => {
     const [hasMore, setHasMore] = useState(false);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [discoveryType, setDiscoveryType] = useState("nearby");
-    const [radius, setRadius] = useState(2);
+    const [radius, setRadius] = useState(25);
     const [isLoading, setIsLoading] = useState(true);
     const [isUpdatingLocation, setIsUpdatingLocation] = useState(false);
     const [locationRequired, setLocationRequired] = useState(false);

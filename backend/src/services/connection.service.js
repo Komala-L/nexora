@@ -3,10 +3,7 @@ import mongoose from "mongoose";
 import Connection from "../models/connection.model.js";
 import User from "../models/user.model.js";
 import ApiError from "../utils/apiError.js";
-import {
-    createNotification,
-} from "./notification.service.js";
-
+import { createNotification } from "./notification.service.js";
 import { getIO } from "../socket/socket.js";
 
 const DEFAULT_PAGE = 1;
@@ -20,18 +17,6 @@ const generatePairKey = (userId1, userId2) => {
 
     return `${firstUserId}:${secondUserId}`;
 };
-
-
-const ensureUserExists = async (userId) => {
-    const userExists = await User.exists({
-        _id: userId,
-    });
-
-    if (!userExists) {
-        throw new ApiError(404, "User not found");
-    }
-};
-
 
 const normalizePagination = (
     page = DEFAULT_PAGE,
@@ -47,7 +32,6 @@ const normalizePagination = (
     };
 };
 
-
 const handleDuplicateConnectionError = (error) => {
     if (
         error instanceof mongoose.mongo.MongoServerError &&
@@ -62,26 +46,34 @@ const handleDuplicateConnectionError = (error) => {
     throw error;
 };
 
-
 export const sendConnectionRequest = async (
     requesterId,
     recipientId
 ) => {
-    if (
-        requesterId.toString() === recipientId.toString()
-    ) {
+    if (requesterId.toString() === recipientId.toString()) {
         throw new ApiError(
             400,
             "You cannot send a connection request to yourself"
         );
     }
 
-    await ensureUserExists(recipientId);
+    const [requester, recipient] = await Promise.all([
+        User.findById(requesterId).select("isDemoAccount").lean(),
+        User.findById(recipientId).select("isDemoAccount").lean(),
+    ]);
 
-    const pairKey = generatePairKey(
-        requesterId,
-        recipientId
-    );
+    if (!recipient) {
+        throw new ApiError(404, "User not found");
+    }
+
+    if (Boolean(requester?.isDemoAccount) !== Boolean(recipient?.isDemoAccount)) {
+        throw new ApiError(
+            403,
+            "Demo accounts can only connect with other demo profiles."
+        );
+    }
+
+    const pairKey = generatePairKey(requesterId, recipientId);
 
     const existingConnection = await Connection.findOne({
         pairKey,
@@ -105,19 +97,11 @@ export const sendConnectionRequest = async (
 
             getIO()
                 .to(`user:${recipientId.toString()}`)
-                .emit(
-                    "connection-request-received",
-                    {
-                        connectionId:
-                            connection._id.toString(),
-
-                        requesterId:
-                            requesterId.toString(),
-
-                        recipientId:
-                            recipientId.toString(),
-                    }
-                );
+                .emit("connection-request-received", {
+                    connectionId: connection._id.toString(),
+                    requesterId: requesterId.toString(),
+                    recipientId: recipientId.toString(),
+                });
 
             return {
                 connection,
@@ -129,26 +113,14 @@ export const sendConnectionRequest = async (
     }
 
     if (existingConnection.status === "accepted") {
-        throw new ApiError(
-            409,
-            "You are already connected with this user"
-        );
+        throw new ApiError(409, "You are already connected with this user");
     }
 
-    if (
-        existingConnection.requester.toString() ===
-        requesterId.toString()
-    ) {
-        throw new ApiError(
-            409,
-            "Connection request already sent"
-        );
+    if (existingConnection.requester.toString() === requesterId.toString()) {
+        throw new ApiError(409, "Connection request already sent");
     }
 
-    if (
-        existingConnection.recipient.toString() ===
-        requesterId.toString()
-    ) {
+    if (existingConnection.recipient.toString() === requesterId.toString()) {
         existingConnection.status = "accepted";
 
         await existingConnection.save();
@@ -161,59 +133,34 @@ export const sendConnectionRequest = async (
         });
 
         getIO()
-            .to(
-                `user:${existingConnection.requester.toString()}`
-            )
-            .emit(
-                "connection-request-accepted",
-                {
-                    connectionId:
-                        existingConnection._id.toString(),
-
-                    acceptedBy:
-                        requesterId.toString(),
-                }
-            );
+            .to(`user:${existingConnection.requester.toString()}`)
+            .emit("connection-request-accepted", {
+                connectionId: existingConnection._id.toString(),
+                acceptedBy: requesterId.toString(),
+            });
 
         getIO()
             .to(`user:${requesterId.toString()}`)
-            .emit(
-                "connection-request-removed",
-                {
-                    connectionId:
-                        existingConnection._id.toString(),
-
-                    reason: "accepted",
-                }
-            );
+            .emit("connection-request-removed", {
+                connectionId: existingConnection._id.toString(),
+                reason: "accepted",
+            });
 
         return {
             connection: existingConnection,
             action: "connection_accepted",
         };
     }
-}
+};
 
-
-export const acceptConnectionRequest = async (
-    connectionId,
-    userId
-) => {
-    const connection = await Connection.findById(
-        connectionId
-    );
+export const acceptConnectionRequest = async (connectionId, userId) => {
+    const connection = await Connection.findById(connectionId);
 
     if (!connection) {
-        throw new ApiError(
-            404,
-            "Connection request not found"
-        );
+        throw new ApiError(404, "Connection request not found");
     }
 
-    if (
-        connection.recipient.toString() !==
-        userId.toString()
-    ) {
+    if (connection.recipient.toString() !== userId.toString()) {
         throw new ApiError(
             403,
             "You are not authorized to accept this connection request"
@@ -221,17 +168,11 @@ export const acceptConnectionRequest = async (
     }
 
     if (connection.status === "accepted") {
-        throw new ApiError(
-            409,
-            "Connection request has already been accepted"
-        );
+        throw new ApiError(409, "Connection request has already been accepted");
     }
 
     if (connection.status !== "pending") {
-        throw new ApiError(
-            409,
-            "This connection request cannot be accepted"
-        );
+        throw new ApiError(409, "This connection request cannot be accepted");
     }
 
     connection.status = "accepted";
@@ -247,51 +188,29 @@ export const acceptConnectionRequest = async (
 
     getIO()
         .to(`user:${connection.requester.toString()}`)
-        .emit(
-            "connection-request-accepted",
-            {
-                connectionId:
-                    connection._id.toString(),
-
-                acceptedBy:
-                    userId.toString(),
-            }
-        );
+        .emit("connection-request-accepted", {
+            connectionId: connection._id.toString(),
+            acceptedBy: userId.toString(),
+        });
 
     getIO()
         .to(`user:${userId.toString()}`)
-        .emit(
-            "connection-request-removed",
-            {
-                connectionId:
-                    connection._id.toString(),
-
-                reason: "accepted",
-            }
-        );
+        .emit("connection-request-removed", {
+            connectionId: connection._id.toString(),
+            reason: "accepted",
+        });
 
     return connection;
 };
 
-export const rejectConnectionRequest = async (
-    connectionId,
-    userId
-) => {
-    const connection = await Connection.findById(
-        connectionId
-    );
+export const rejectConnectionRequest = async (connectionId, userId) => {
+    const connection = await Connection.findById(connectionId);
 
     if (!connection) {
-        throw new ApiError(
-            404,
-            "Connection request not found"
-        );
+        throw new ApiError(404, "Connection request not found");
     }
 
-    if (
-        connection.recipient.toString() !==
-        userId.toString()
-    ) {
+    if (connection.recipient.toString() !== userId.toString()) {
         throw new ApiError(
             403,
             "You are not authorized to reject this connection request"
@@ -299,63 +218,38 @@ export const rejectConnectionRequest = async (
     }
 
     if (connection.status !== "pending") {
-        throw new ApiError(
-            409,
-            "This connection request cannot be rejected"
-        );
+        throw new ApiError(409, "This connection request cannot be rejected");
     }
 
     await connection.deleteOne();
 
     getIO()
         .to(`user:${userId.toString()}`)
-        .emit(
-            "connection-request-removed",
-            {
-                connectionId:
-                    connection._id.toString(),
-
-                reason: "rejected",
-            }
-        );
+        .emit("connection-request-removed", {
+            connectionId: connection._id.toString(),
+            reason: "rejected",
+        });
 
     getIO()
         .to(`user:${connection.requester.toString()}`)
-        .emit(
-            "connection-request-removed",
-            {
-                connectionId:
-                    connection._id.toString(),
-
-                reason: "rejected",
-            }
-        );
+        .emit("connection-request-removed", {
+            connectionId: connection._id.toString(),
+            reason: "rejected",
+        });
 
     return {
         connectionId: connection._id,
     };
 };
 
-
-export const cancelConnectionRequest = async (
-    connectionId,
-    userId
-) => {
-    const connection = await Connection.findById(
-        connectionId
-    );
+export const cancelConnectionRequest = async (connectionId, userId) => {
+    const connection = await Connection.findById(connectionId);
 
     if (!connection) {
-        throw new ApiError(
-            404,
-            "Connection request not found"
-        );
+        throw new ApiError(404, "Connection request not found");
     }
 
-    if (
-        connection.requester.toString() !==
-        userId.toString()
-    ) {
+    if (connection.requester.toString() !== userId.toString()) {
         throw new ApiError(
             403,
             "You are not authorized to cancel this connection request"
@@ -363,43 +257,29 @@ export const cancelConnectionRequest = async (
     }
 
     if (connection.status !== "pending") {
-        throw new ApiError(
-            409,
-            "Only pending connection requests can be cancelled"
-        );
+        throw new ApiError(409, "Only pending connection requests can be cancelled");
     }
 
     await connection.deleteOne();
 
     getIO()
         .to(`user:${userId.toString()}`)
-        .emit(
-            "connection-request-removed",
-            {
-                connectionId:
-                    connection._id.toString(),
-
-                reason: "cancelled",
-            }
-        );
+        .emit("connection-request-removed", {
+            connectionId: connection._id.toString(),
+            reason: "cancelled",
+        });
 
     getIO()
         .to(`user:${connection.recipient.toString()}`)
-        .emit(
-            "connection-request-removed",
-            {
-                connectionId:
-                    connection._id.toString(),
-
-                reason: "cancelled",
-            }
-        );
+        .emit("connection-request-removed", {
+            connectionId: connection._id.toString(),
+            reason: "cancelled",
+        });
 
     return {
         connectionId: connection._id,
     };
 };
-
 
 export const getReceivedConnectionRequests = async (
     userId,
@@ -417,13 +297,8 @@ export const getReceivedConnectionRequests = async (
 
     const [requests, total] = await Promise.all([
         Connection.find(filter)
-            .populate(
-                "requester",
-                "_id name profilePic bio interests"
-            )
-            .sort({
-                createdAt: -1,
-            })
+            .populate("requester", "_id name profilePic bio interests")
+            .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
             .lean(),
@@ -469,13 +344,8 @@ export const getSentConnectionRequests = async (
 
     const [requests, total] = await Promise.all([
         Connection.find(filter)
-            .populate(
-                "recipient",
-                "_id name profilePic bio interests"
-            )
-            .sort({
-                createdAt: -1,
-            })
+            .populate("recipient", "_id name profilePic bio interests")
+            .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
             .lean(),
@@ -494,7 +364,6 @@ export const getSentConnectionRequests = async (
     };
 };
 
-
 export const getUserConnections = async (
     userId,
     pagination = {}
@@ -506,21 +375,13 @@ export const getUserConnections = async (
 
     const filter = {
         status: "accepted",
-        $or: [
-            { requester: userId },
-            { recipient: userId },
-        ],
+        $or: [{ requester: userId }, { recipient: userId }],
     };
 
     const [connections, total] = await Promise.all([
         Connection.find(filter)
-            .populate(
-                "requester recipient",
-                "_id name profilePic bio interests"
-            )
-            .sort({
-                updatedAt: -1,
-            })
+            .populate("requester recipient", "_id name profilePic bio interests")
+            .sort({ updatedAt: -1 })
             .skip(skip)
             .limit(limit)
             .lean(),
@@ -528,23 +389,20 @@ export const getUserConnections = async (
         Connection.countDocuments(filter),
     ]);
 
-    const formattedConnections = connections.map(
-        (connection) => {
-            const isRequester =
-                connection.requester._id.toString() ===
-                userId.toString();
+    const formattedConnections = connections.map((connection) => {
+        const isRequester =
+            connection.requester._id.toString() === userId.toString();
 
-            const connectedUser = isRequester
-                ? connection.recipient
-                : connection.requester;
+        const connectedUser = isRequester
+            ? connection.recipient
+            : connection.requester;
 
-            return {
-                connectionId: connection._id,
-                user: connectedUser,
-                connectedAt: connection.updatedAt,
-            };
-        }
-    );
+        return {
+            connectionId: connection._id,
+            user: connectedUser,
+            connectedAt: connection.updatedAt,
+        };
+    });
 
     return {
         connections: formattedConnections,
@@ -557,29 +415,18 @@ export const getUserConnections = async (
     };
 };
 
-
-export const removeConnection = async (
-    connectionId,
-    userId
-) => {
-    const connection = await Connection.findById(
-        connectionId
-    );
+export const removeConnection = async (connectionId, userId) => {
+    const connection = await Connection.findById(connectionId);
 
     if (!connection) {
-        throw new ApiError(
-            404,
-            "Connection not found"
-        );
+        throw new ApiError(404, "Connection not found");
     }
 
     const isRequester =
-        connection.requester.toString() ===
-        userId.toString();
+        connection.requester.toString() === userId.toString();
 
     const isRecipient =
-        connection.recipient.toString() ===
-        userId.toString();
+        connection.recipient.toString() === userId.toString();
 
     if (!isRequester && !isRecipient) {
         throw new ApiError(
@@ -589,10 +436,7 @@ export const removeConnection = async (
     }
 
     if (connection.status !== "accepted") {
-        throw new ApiError(
-            409,
-            "Only accepted connections can be removed"
-        );
+        throw new ApiError(409, "Only accepted connections can be removed");
     }
 
     await connection.deleteOne();

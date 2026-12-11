@@ -48,22 +48,25 @@ export const loginUser = async (credentials) => {
     return data;
 };
 
-export const getCurrentUser = async () => {
-    const response = await fetch(
-        `${API_BASE_URL}/users/me`,
-        {
-            method: "GET",
-            credentials: "include",
+export const getCurrentUser = async (retryOnUnauthorized = true) => {
+    const response = await fetch(`${API_BASE_URL}/users/me`, {
+        method: "GET",
+        credentials: "include",
+    });
+
+    if (response.status === 401 && retryOnUnauthorized) {
+        try {
+            await refreshAccessToken();
+            return getCurrentUser(false);
+        } catch {
+            // Fall through to throw original 401
         }
-    );
+    }
 
     const data = await response.json();
 
     if (!response.ok) {
-        const error = new Error(
-            data.message || "Failed to fetch current user"
-        );
-
+        const error = new Error(data.message || "Failed to fetch current user");
         error.status = response.status;
         throw error;
     }
@@ -86,6 +89,34 @@ export const logoutUser = async () => {
         throw new Error(
             data.message || "Logout failed"
         );
+    }
+
+    return data;
+};
+
+export const refreshAccessToken = async () => {
+    const response = await fetch(`${API_BASE_URL}/auth/refresh-token`, {
+        method: "POST",
+        credentials: "include",
+    });
+
+    if (!response.ok) {
+        throw new Error("Session refresh failed");
+    }
+
+    return response.json();
+};
+
+export const demoLoginUser = async () => {
+    const response = await fetch(`${API_BASE_URL}/auth/demo-login`, {
+        method: "POST",
+        credentials: "include",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || "Demo login failed");
     }
 
     return data;

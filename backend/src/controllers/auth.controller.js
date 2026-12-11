@@ -2,7 +2,11 @@ import User from "../models/user.model.js";
 import ApiResponse from "../utils/apiResponse.js";
 import ApiError from "../utils/apiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import cookieOptions from "../utils/cookieOptions.js";
+import {
+    accessCookieOptions,
+    refreshCookieOptions,
+    clearCookieOptions,
+} from "../utils/cookieOptions.js";
 import jwt from "jsonwebtoken";
 import { generateAccessAndRefreshTokens } from "../services/auth.service.js";
 import AdminSettings from "../models/adminSettings.model.js";
@@ -58,8 +62,8 @@ export const registerUser = asyncHandler(async (req, res) => {
     const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user._id);
 
     return res
-        .cookie("accessToken", accessToken, cookieOptions)
-        .cookie("refreshToken", refreshToken, cookieOptions)
+        .cookie("accessToken", accessToken, accessCookieOptions)
+        .cookie("refreshToken", refreshToken, refreshCookieOptions)
         .status(201)
         .json(
             new ApiResponse(
@@ -112,8 +116,8 @@ export const loginUser = asyncHandler(async (req, res) => {
         await generateAccessAndRefreshTokens(existingUser._id);
 
     return res
-        .cookie("accessToken", accessToken, cookieOptions)
-        .cookie("refreshToken", refreshToken, cookieOptions)
+        .cookie("accessToken", accessToken, accessCookieOptions)
+        .cookie("refreshToken", refreshToken, refreshCookieOptions)
         .status(200)
         .json(
             new ApiResponse(
@@ -130,6 +134,44 @@ export const loginUser = asyncHandler(async (req, res) => {
         );
 });
 
+export const demoLoginUser = asyncHandler(async (_req, res) => {
+    const demoEmail = (process.env.DEMO_USER_EMAIL || "demo.user@nexora.dev").toLowerCase();
+
+    const demoUser = await User.findOne({
+        email: demoEmail,
+        isDemoAccount: true,
+    });
+
+    if (!demoUser) {
+        throw new ApiError(
+            404,
+            "Demo account is not seeded yet. Run npm run seed-demo."
+        );
+    }
+
+    const { accessToken, refreshToken } =
+        await generateAccessAndRefreshTokens(demoUser._id);
+
+    return res
+        .cookie("accessToken", accessToken, accessCookieOptions)
+        .cookie("refreshToken", refreshToken, refreshCookieOptions)
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                {
+                    user: {
+                        id: demoUser._id,
+                        name: demoUser.name,
+                        email: demoUser.email,
+                        isDemoAccount: true,
+                    },
+                },
+                "Demo login successful"
+            )
+        );
+});
+
 export const refreshAccessToken =
     asyncHandler(async (req, res) => {
         const incomingRefreshToken =
@@ -141,7 +183,7 @@ export const refreshAccessToken =
                 "Refresh token not found"
             );
         }
-        
+
         let decodedToken;
 
         try {
@@ -172,8 +214,8 @@ export const refreshAccessToken =
         } = await generateAccessAndRefreshTokens(user._id);
 
         return res
-            .cookie("accessToken", accessToken, cookieOptions)
-            .cookie("refreshToken", refreshToken, cookieOptions)
+            .cookie("accessToken", accessToken, accessCookieOptions)
+            .cookie("refreshToken", refreshToken, refreshCookieOptions)
             .status(200)
             .json(
                 new ApiResponse(
@@ -182,7 +224,6 @@ export const refreshAccessToken =
                     "Access token refreshed successfully"
                 )
             );
-
     });
 
 export const logoutUser =
@@ -197,14 +238,8 @@ export const logoutUser =
         );
 
         return res
-            .clearCookie(
-                "accessToken",
-                cookieOptions
-            )
-            .clearCookie(
-                "refreshToken",
-                cookieOptions
-            )
+            .clearCookie("accessToken", clearCookieOptions)
+            .clearCookie("refreshToken", clearCookieOptions)
             .status(200)
             .json(
                 new ApiResponse(

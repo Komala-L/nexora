@@ -59,7 +59,6 @@ const AdminLogin = () => {
 
     return (
         <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-10 text-slate-100">
-            {/* Background decoration */}
             <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-indigo-600/20 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl" />
 
@@ -88,9 +87,7 @@ const AdminLogin = () => {
 
                 <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-8">
                     <div className="mb-6">
-                        <h2 className="text-xl font-semibold">
-                            Welcome back
-                        </h2>
+                        <h2 className="text-xl font-semibold">Welcome back</h2>
                         <p className="mt-1 text-sm text-slate-400">
                             Enter your administrator credentials.
                         </p>
@@ -117,7 +114,7 @@ const AdminLogin = () => {
                                 className="w-full rounded-xl border border-white/10 bg-slate-900/80 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60"
                             />
                         </div>
-                                                
+
                         <div>
                             <label
                                 htmlFor="admin-password"
@@ -165,7 +162,6 @@ const AdminLogin = () => {
                                             <path d="M6.6 6.6C4.1 8.2 3 12 3 12s3.5 7 9 7a10 10 0 004.1-.9" />
                                         </svg>
                                     ) : (
-                                        // Eye: password is hidden
                                         <svg
                                             xmlns="http://www.w3.org/2000/svg"
                                             width="20"

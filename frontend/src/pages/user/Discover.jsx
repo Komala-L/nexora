@@ -46,7 +46,7 @@ const discoveryOptions = [
 const Discover = () => {
     const navigate = useNavigate();
     const [selectedType, setSelectedType] = useState("nearby");
-    const [radius, setRadius] = useState(2);
+    const [radius, setRadius] = useState(25);
 
     const [users, setUsers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
