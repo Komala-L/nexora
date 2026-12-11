@@ -33,6 +33,8 @@ import LandingPage from "./pages/public/LandingPage";
 import PrivacyPolicy from "./pages/public/PrivacyPolicy";
 import TermsOfService from "./pages/public/TermsOfService";
 
+import OrbitAi from "./pages/user/OrbitAi";
+
 const App = () => {
     return (
         <Routes>
@@ -124,6 +126,11 @@ const App = () => {
                         <Route
                             path="/discover"
                             element={<Discover />}
+                        />
+
+                        <Route 
+                            path="/orbit-ai" 
+                            element={<OrbitAi />} 
                         />
 
                         <Route

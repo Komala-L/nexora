@@ -1,11 +1,11 @@
-import { Compass, Home, MessageCircle, User, UserPlus } from "lucide-react";
+import { Compass, Home, MessageCircle, User, UserPlus, Sparkles } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 const mobileNavItems = [
     { label: "Home", path: "/home", icon: Home },
     { label: "Discover", path: "/discover", icon: Compass },
     { label: "Messages", path: "/messages", icon: MessageCircle },
-    { label: "Requests", path: "/requests", icon: UserPlus },
+    { label: "Orbit AI", path: "/orbit-ai", icon: Sparkles },
     { label: "Profile", path: "/profile", icon: User },
 ];
 

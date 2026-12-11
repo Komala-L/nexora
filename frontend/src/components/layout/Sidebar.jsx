@@ -8,6 +8,7 @@ import {
     User,
     UserPlus,
     Users,
+    Sparkles,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -24,6 +25,11 @@ const navigationItems = [
         label: "Discover",
         path: "/discover",
         icon: Compass,
+    },
+    {
+        label: "Orbit AI", 
+        path: "/orbit-ai", 
+        icon: Sparkles
     },
     {
         label: "Connections",

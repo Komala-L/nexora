@@ -17,6 +17,7 @@ import adminUserRoutes from "./routes/admin/adminUser.routes.js";
 import adminReportRoutes from "./routes/admin/adminReport.routes.js";
 import adminSettingsRoutes from "./routes/admin/adminSettings.routes.js";
 import { maintenanceMiddleware } from "./middleware/maintenance.middleware.js";
+import aiRoutes from "./routes/ai.routes.js";
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.use("/api/v1/messages", messageRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/settings", settingsRoutes);
 app.use("/api/v1/security", securityRoutes);
+app.use("/api/v1/ai", aiRoutes);
 app.use(errorMiddleware);
 
 export default app;

@@ -4,6 +4,7 @@ import User from "../src/models/user.model.js";
 import Connection from "../src/models/connection.model.js";
 import Conversation from "../src/models/conversation.model.js";
 import Message from "../src/models/message.model.js";
+import { syncUserEmbedding } from "../src/services/ai.service.js";
 import { generateProtectedLocation } from "../src/utils/location.utils.js";
 
 dotenv.config();
@@ -408,6 +409,15 @@ const seedDemoData = async () => {
             );
         }
 
+        // 5. Generate semantic embeddings for demo profiles
+        const allDemoUsers = [demoUser, ...seededPeers];
+        let embeddedCount = 0;
+        for (const u of allDemoUsers) {
+            const didEmbed = await syncUserEmbedding(u._id);
+            if (didEmbed) embeddedCount += 1;
+        }
+        console.log(`- Embeddings synced: ${embeddedCount}/${allDemoUsers.length}`);
+        
         console.log("Demo sandbox seeded successfully!");
         console.log(`- Demo User: ${demoUserEmail}`);
         console.log(`- Peers:     ${seededPeers.length} Bengaluru profiles`);

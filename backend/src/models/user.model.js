@@ -257,6 +257,16 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false,
     },
+    profileEmbedding: {
+        type: [Number],
+        default: undefined,
+        select: false,
+    },
+    profileEmbeddingText: {
+        type: String,
+        default: null,
+        select: false,
+    },
     lastSeenAt: {
         type: Date,
         default: null,
