@@ -143,6 +143,71 @@ const reportSchema = new mongoose.Schema(
             type: Date,
             default: null,
         },
+        aiTriage: {
+            status: {
+                type: String,
+                enum: ["not_analyzed", "completed", "fallback"],
+                default: "not_analyzed",
+            },
+            severity: {
+                type: String,
+                enum: ["low", "medium", "high", "critical"],
+                default: null,
+            },
+            evidenceAlignment: {
+                type: String,
+                enum: [
+                    "supported",
+                    "partially_supported",
+                    "unclear",
+                    "not_supported",
+                    "no_evidence",
+                ],
+                default: null,
+            },
+            summary: {
+                type: String,
+                maxlength: 600,
+                default: null,
+            },
+            findings: {
+                type: [String],
+                default: [],
+            },
+            recommendedAction: {
+                type: String,
+                enum: [
+                    "dismiss",
+                    "warning",
+                    "final_warning",
+                    "temporary_suspension",
+                    "permanent_ban",
+                ],
+                default: null,
+            },
+            draftReason: {
+                type: String,
+                maxlength: 1000,
+                default: null,
+            },
+            evidenceImagesAnalyzed: {
+                type: Number,
+                default: 0,
+            },
+            aiPowered: {
+                type: Boolean,
+                default: false,
+            },
+            analyzedAt: {
+                type: Date,
+                default: null,
+            },
+            analyzedBy: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Admin",
+                default: null,
+            },
+        },
     },
     {
         timestamps: true,

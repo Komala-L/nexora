@@ -1,3 +1,5 @@
+import asyncHandler from "../../utils/asyncHandler.js";
+import ApiResponse from "../../utils/apiResponse.js";
 import {
     getAdminReports,
     updateAdminReport,
@@ -6,6 +8,8 @@ import {
 import {
     getReportEvidence,
 } from "../../services/admin/adminReport.service.js";
+
+import { triageReportWithAi } from "../../services/admin/adminAiTriage.service.js";
 
 const getAdminReportsController = async (req, res, next) => {
     try {
@@ -70,8 +74,31 @@ const getAdminReportEvidenceController = async (
     }
 };
 
+const triageReportWithAiController = asyncHandler(async (req, res) => {
+    const { reportId } = req.params;
+    const forceRefresh = Boolean(req.body?.forceRefresh);
+    const adminId = req.admin?._id || req.user?._id || null;
+
+    const result = await triageReportWithAi({
+        reportId,
+        adminId,
+        forceRefresh,
+    });
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            result,
+            result.cached
+                ? "Loaded cached AI triage brief"
+                : "AI Trust & Safety triage completed"
+        )
+    );
+});
+
 export {
     getAdminReportsController,
     updateAdminReportController,
     getAdminReportEvidenceController,
+    triageReportWithAiController,
 };

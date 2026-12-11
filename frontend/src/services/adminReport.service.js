@@ -65,3 +65,25 @@ export const getAdminReportEvidence = async ({
 
     return result.data.evidence;
 };
+
+export const runReportAiTriage = async (reportId, forceRefresh = false) => {
+    const response = await fetch(
+        `${API_BASE_URL}/admin/reports/${reportId}/ai-triage`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            credentials: "include",
+            body: JSON.stringify({ forceRefresh }),
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || "Failed to run AI triage");
+    }
+
+    return data;
+};

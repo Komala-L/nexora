@@ -4,6 +4,7 @@ import {
     updateAdminReport,
     getAdminReportEvidence,
 } from "../../services/adminReport.service";
+import AiTriagePanel from "../../components/admin/AiTriagePanel";
 
 const PAGE_SIZE = 10;
 
@@ -31,6 +32,14 @@ const REASON_LABELS = {
     other: "Other",
 };
 
+const AI_ACTION_TO_FORM_ACTION = {
+    dismiss: "none",
+    warning: "warning",
+    final_warning: "warning",
+    temporary_suspension: "temporary_suspension",
+    permanent_ban: "permanent_ban",
+};
+
 const formatDate = (date) => {
     if (!date) return "—";
 
@@ -46,14 +55,6 @@ const formatDate = (date) => {
               minute: "2-digit",
           });
 };
-
-const getInitials = (name = "") =>
-    name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? "")
-        .join("") || "?";
 
 const AdminReports = () => {
     const [reports, setReports] = useState([]);
@@ -110,7 +111,6 @@ const AdminReports = () => {
                 );
                 setTotalReports(Number(pagination.totalReports ?? 0));
                 setTotalPages(Number(pagination.totalPages ?? 0));
-
             } catch (err) {
                 if (!cancelled) {
                     setReports([]);
@@ -141,6 +141,33 @@ const AdminReports = () => {
         setAdminNotes(report.adminNotes ?? "");
         setAccountAction("none");
         setActionError("");
+    };
+
+    const handleApplyAiDraft = ({ recommendedAction, draftReason }) => {
+        if (draftReason) {
+            setAdminNotes(String(draftReason).slice(0, 1000));
+        }
+
+        if (!selectedReport?.actionAppliedAt && recommendedAction) {
+            const mappedAction =
+                AI_ACTION_TO_FORM_ACTION[recommendedAction] ?? "none";
+            setAccountAction(mappedAction);
+        }
+    };
+
+    const handleAiTriageComplete = (reportId, updatedTriage) => {
+        setReports((prev) =>
+            prev.map((item) =>
+                item._id === reportId
+                    ? { ...item, aiTriage: updatedTriage }
+                    : item
+            )
+        );
+        setSelectedReport((prev) =>
+            prev && prev._id === reportId
+                ? { ...prev, aiTriage: updatedTriage }
+                : prev
+        );
     };
 
     const handleUpdate = async (nextStatus) => {
@@ -184,7 +211,7 @@ const AdminReports = () => {
     };
 
     const handleViewEvidence = async (report, index) => {
-        setEvidenceIndex(index);   
+        setEvidenceIndex(index);
         setEvidenceImage(null);
         setEvidenceError("");
         setEvidenceLoading(true);
@@ -210,7 +237,7 @@ const AdminReports = () => {
 
     return (
         <>
-            <div className="w-full p-5 sm:p-6 lg:p-8 space-y-6 p-4">
+            <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                     <div className="grid gap-3 md:grid-cols-[1fr_220px]">
                         <label className="block">
@@ -586,6 +613,13 @@ const AdminReports = () => {
                                     </div>
                                 )}
                             </div>
+
+                            {/* AI TRUST & SAFETY TRIAGE */}
+                            <AiTriagePanel
+                                report={selectedReport}
+                                onApplyDraft={handleApplyAiDraft}
+                                onTriageComplete={handleAiTriageComplete}
+                            />
 
                             <div>
                                 <label htmlFor="account-action" className="text-sm font-semibold">
