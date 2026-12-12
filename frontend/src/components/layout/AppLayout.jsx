@@ -20,8 +20,8 @@ const AppLayout = () => {
                     <main
                         className={
                             isChatPage
-                                ? "min-h-0 flex-1 overflow-hidden p-4 pb-20 sm:p-6 lg:p-8 lg:pb-8"
-                                : "min-h-0 flex-1 overflow-y-auto p-4 pb-20 sm:p-6 lg:p-8 lg:pb-8"
+                                ? "min-h-0 flex-1 overflow-hidden px-4 pt-4 pb-20 sm:px-6 sm:pt-6 sm:pb-20 lg:p-8 lg:pb-8"
+                                : "min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-20 sm:px-6 sm:pt-6 sm:pb-20 lg:p-8 lg:pb-8"
                         }
                     >
                         <Outlet />

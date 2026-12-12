@@ -1,17 +1,7 @@
-import {
-    createContext,
-    useContext,
-    useEffect,
-    useState,
-} from "react";
-
-import {
-    getCurrentUser,
-    logoutUser,
-} from "../services/auth.service";
-
-import { socket } from "../socket/socket";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { getCurrentUser, logoutUser } from "../services/auth.service";
+import { socket } from "../socket/socket";
 
 const AuthContext = createContext(null);
 
@@ -53,83 +43,61 @@ export const AuthProvider = ({ children }) => {
     }, [isAdminRoute]);
 
     useEffect(() => {
-        if (isLoading || !user) {
+        if (isLoading) {
+            return;
+        }
+
+        if (!user?._id) {
+            if (socket.connected) {
+                socket.disconnect();
+            }
             return;
         }
 
         const handleNewMessage = (message) => {
-            if (!message?._id) {
-                return;
-            }
+            if (!message?._id) return;
 
             socket.emit("message-delivered", {
                 messageId: message._id,
             });
         };
 
-        const handleConnectionRequestReceived = (
-            data
-        ) => {
+        const handleConnectionRequestReceived = (data) => {
             window.dispatchEvent(
-                new CustomEvent(
-                    "nexora:connection-request-received",
-                    {
-                        detail: data,
-                    }
-                )
+                new CustomEvent("nexora:connection-request-received", {
+                    detail: data,
+                })
             );
         };
 
-        const handleConnectionRequestRemoved = (
-            data
-        ) => {
+        const handleConnectionRequestRemoved = (data) => {
             window.dispatchEvent(
-                new CustomEvent(
-                    "nexora:connection-request-removed",
-                    {
-                        detail: data,
-                    }
-                )
+                new CustomEvent("nexora:connection-request-removed", {
+                    detail: data,
+                })
             );
         };
 
-        socket.on(
-            "new-message",
-            handleNewMessage
-        );
+        const handleConnectError = (err) => {
+            console.warn("Socket connection error:", err.message);
+        };
 
-        socket.on(
-            "connection-request-received",
-            handleConnectionRequestReceived
-        );
-
-        socket.on(
-            "connection-request-removed",
-            handleConnectionRequestRemoved
-        );
+        socket.on("new-message", handleNewMessage);
+        socket.on("connection-request-received", handleConnectionRequestReceived);
+        socket.on("connection-request-removed", handleConnectionRequestRemoved);
+        socket.on("connect_error", handleConnectError);
 
         if (!socket.connected) {
             socket.connect();
         }
 
         return () => {
-            socket.off(
-                "new-message",
-                handleNewMessage
-            );
-
-            socket.off(
-                "connection-request-received",
-                handleConnectionRequestReceived
-            );
-
-            socket.off(
-                "connection-request-removed",
-                handleConnectionRequestRemoved
-            );
+            socket.off("new-message", handleNewMessage);
+            socket.off("connection-request-received", handleConnectionRequestReceived);
+            socket.off("connection-request-removed", handleConnectionRequestRemoved);
+            socket.off("connect_error", handleConnectError);
         };
-    }, [user, isLoading]);
-
+    }, [user?._id, isLoading]);
 
     const logout = async () => {
         try {

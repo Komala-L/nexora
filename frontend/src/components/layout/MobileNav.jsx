@@ -28,7 +28,6 @@ const MobileNav = () => {
                     >
                         <Icon className="h-5 w-5" />
                         <span>{label}</span>
-                        <ThemeToggle/>
                     </NavLink>
                 ))}
             </div>

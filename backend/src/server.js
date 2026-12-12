@@ -4,7 +4,7 @@ import app from "./app.js";
 import connectDatabase from "./config/database.js";
 import logger from "./utils/logger.js";
 import mongoose from "mongoose";
-import { initializeSocket } from "./socket/socket.js";
+import { initializeSocket, getIO } from "./socket/socket.js";
 
 let server;
 
@@ -23,7 +23,6 @@ const startServer = async () => {
                 `Server is running on port ${PORT} in ${process.env.NODE_ENV} mode`
             );
         });
-
     } catch (error) {
         logger.error("Server startup failed", {
             message: error.message,
@@ -36,9 +35,14 @@ const startServer = async () => {
 
 const shutdown = async (signal) => {
     try {
-        logger.info(
-            `${signal} received. Shutting down gracefully...`
-        );
+        logger.info(`${signal} received. Shutting down gracefully...`);
+
+        try {
+            getIO().close();
+            logger.info("Socket.IO server closed");
+        } catch {
+            // Socket.IO was not initialized yet
+        }
 
         if (server) {
             server.close();
@@ -46,11 +50,9 @@ const shutdown = async (signal) => {
         }
 
         await mongoose.connection.close();
-
         logger.info("MongoDB connection closed");
 
         process.exit(0);
-
     } catch (error) {
         logger.error("Error during shutdown", {
             message: error.message,
@@ -62,12 +64,7 @@ const shutdown = async (signal) => {
 };
 
 // Graceful shutdown handlers
-process.on("SIGTERM", () =>
-    shutdown("SIGTERM")
-);
-
-process.on("SIGINT", () =>
-    shutdown("SIGINT")
-);
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
 
 startServer();

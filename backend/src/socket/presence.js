@@ -2,17 +2,18 @@ const onlineUsers = new Map();
 
 export const addOnlineUser = (userId, socketId) => {
     const id = userId.toString();
+    const wasOffline = !onlineUsers.has(id);
 
-    if (!onlineUsers.has(id)) {
+    if (wasOffline) {
         onlineUsers.set(id, new Set());
     }
 
     onlineUsers.get(id).add(socketId);
+    return wasOffline;
 };
 
 export const removeOnlineUser = (userId, socketId) => {
     const id = userId.toString();
-
     const userSockets = onlineUsers.get(id);
 
     if (!userSockets) {
