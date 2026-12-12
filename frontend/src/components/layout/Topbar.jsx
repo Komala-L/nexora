@@ -9,6 +9,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { getUnreadNotificationCount } from "../../services/notification.service.js";
 import { searchUsers } from "../../services/user.service.js";
+import ThemeToggle from "../ThemeToggle";
 
 const Topbar = () => {
     const navigate = useNavigate();
@@ -374,6 +375,8 @@ const Topbar = () => {
                     </span>
                 )}
             </button>
+
+            <ThemeToggle/>
 
             {/* User Avatar */}
             <button

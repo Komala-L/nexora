@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { loginUser, demoLoginUser } from "../../services/auth.service";
 import { Link, useNavigate } from "react-router-dom";
+import ThemeToggle from "../../components/ThemeToggle";
 
 const getServerErrorTitle = (message) => {
     const normalizedMessage = message.toLowerCase();
@@ -120,7 +121,10 @@ const Login = () => {
     };
 
     return (
-        <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-10 text-slate-100">
+        <main className="nexora-public-theme relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-10 text-slate-100">
+            <div className="fixed right-4 top-4 z-50">
+                <ThemeToggle />
+            </div>
             <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-indigo-600/20 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl" />
 

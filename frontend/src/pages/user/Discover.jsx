@@ -1,17 +1,26 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+    ArrowRight,
     Briefcase,
     GraduationCap,
     Heart,
     Loader2,
     MapPin,
-    RotateCcw,
     Sparkles,
     Users,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 import { discoverUsers } from "../../services/user.service";
-import { askNexoraDiscover } from "../../services/ai.service";
+import {
+    sendConnectionRequest,
+    getMyConnections,
+    getReceivedConnectionRequests,
+    getSentConnectionRequests,
+    acceptConnectionRequest,
+    rejectConnectionRequest,
+} from "../../services/connection.service";
+import UserProfileCard from "../../components/UserProfileCard";
 
 const discoveryOptions = [
     {
@@ -30,30 +39,26 @@ const discoveryOptions = [
         type: "professional",
         label: "Professional",
         icon: Briefcase,
-        description: "People interested in professional connections",
+        description: "Career, tech, and builder peers",
     },
     {
         type: "learning",
         label: "Learning",
         icon: GraduationCap,
-        description: "People interested in learning and growth",
+        description: "Study partners and shared goals",
     },
     {
         type: "interests",
         label: "Interests",
         icon: Heart,
-        description: "People who share your interests",
+        description: "Matched by your core interests",
     },
 ];
 
-const sampleAiPrompts = [
-    "Backend developers within 25 km who know Node.js or PostgreSQL",
-    "AI engineers interested in RAG pipelines or multimodal agents",
-    "Students preparing for DSA and system design interviews",
-];
-
 const Discover = () => {
+    const { user } = useAuth();
     const navigate = useNavigate();
+
     const [selectedType, setSelectedType] = useState("nearby");
     const [radius, setRadius] = useState(25);
 
@@ -65,11 +70,52 @@ const Discover = () => {
     const [hasMore, setHasMore] = useState(false);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-    // Ask Nexora Natural-Language AI Search state
-    const [aiPrompt, setAiPrompt] = useState("");
-    const [isAiSearching, setIsAiSearching] = useState(false);
-    const [aiSummary, setAiSummary] = useState("");
-    const [isAiMode, setIsAiMode] = useState(false);
+    const [connectionStatuses, setConnectionStatuses] = useState({});
+    const [connectingUserId, setConnectingUserId] = useState(null);
+
+    const fetchConnectionStatuses = async () => {
+        try {
+            const [connectionsResponse, receivedResponse, sentResponse] =
+                await Promise.all([
+                    getMyConnections(),
+                    getReceivedConnectionRequests(),
+                    getSentConnectionRequests(),
+                ]);
+
+            const statuses = {};
+
+            (connectionsResponse.data.connections || []).forEach((connection) => {
+                if (connection.user?._id) {
+                    statuses[connection.user._id] = {
+                        status: "connected",
+                        connectionId: connection.connectionId,
+                    };
+                }
+            });
+
+            (receivedResponse.data.requests || []).forEach((request) => {
+                if (request.requester?._id) {
+                    statuses[request.requester._id] = {
+                        status: "received",
+                        connectionId: request._id,
+                    };
+                }
+            });
+
+            (sentResponse.data.requests || []).forEach((request) => {
+                if (request.recipient?._id) {
+                    statuses[request.recipient._id] = {
+                        status: "pending",
+                        connectionId: request._id,
+                    };
+                }
+            });
+
+            setConnectionStatuses(statuses);
+        } catch (err) {
+            console.error("Failed to fetch connection statuses:", err);
+        }
+    };
 
     const fetchUsers = async (nextPage = 1, append = false) => {
         try {
@@ -92,11 +138,11 @@ const Discover = () => {
             if (append) {
                 setUsers((previousUsers) => {
                     const existingIds = new Set(
-                        previousUsers.map((user) => user._id.toString())
+                        previousUsers.map((person) => person._id.toString())
                     );
 
                     const uniqueNewUsers = fetchedUsers.filter(
-                        (user) => !existingIds.has(user._id.toString())
+                        (person) => !existingIds.has(person._id.toString())
                     );
 
                     return [...previousUsers, ...uniqueNewUsers];
@@ -116,253 +162,198 @@ const Discover = () => {
     };
 
     useEffect(() => {
-        if (isAiMode) return;
+        fetchConnectionStatuses();
+    }, [user?._id]);
+
+    useEffect(() => {
         setUsers([]);
         setPage(1);
         setHasMore(false);
-
         fetchUsers(1, false);
-    }, [selectedType, radius, isAiMode]);
+    }, [selectedType, radius]);
 
-    const handleAiSearch = async (customPrompt) => {
-        const queryToRun = (customPrompt ?? aiPrompt).trim();
-        if (!queryToRun || isAiSearching) return;
-
-        if (customPrompt) {
-            setAiPrompt(customPrompt);
-        }
-
-        setIsAiSearching(true);
-        setIsLoading(true);
-        setError("");
-        setIsAiMode(true);
-        setHasMore(false);
-
+    const handleConnect = async (userId) => {
         try {
-            const response = await askNexoraDiscover(queryToRun);
-            setUsers(response.data.users || []);
-            setAiSummary(
-                response.data.interpretedFilters?.interpretedSummary ||
-                    "Showing AI-ranked matches for your query."
-            );
+            setConnectingUserId(userId);
+            const response = await sendConnectionRequest(userId);
+            const connection = response.data.connection;
+
+            setConnectionStatuses((prev) => ({
+                ...prev,
+                [userId]: {
+                    status:
+                        response.message === "Connection request accepted automatically"
+                            ? "connected"
+                            : "pending",
+                    connectionId: connection._id,
+                },
+            }));
         } catch (err) {
-            setError(err.message || "AI search failed. Please try again.");
+            setError(err.message || "Failed to send connection request.");
         } finally {
-            setIsAiSearching(false);
-            setIsLoading(false);
+            setConnectingUserId(null);
         }
     };
 
-    const handleResetAiSearch = () => {
-        setAiPrompt("");
-        setAiSummary("");
-        setIsAiMode(false);
+    const handleAccept = async (userId, connectionId) => {
+        try {
+            setConnectingUserId(userId);
+            await acceptConnectionRequest(connectionId);
+            setConnectionStatuses((prev) => ({
+                ...prev,
+                [userId]: { status: "connected", connectionId },
+            }));
+        } catch (err) {
+            setError(err.message || "Failed to accept connection.");
+        } finally {
+            setConnectingUserId(null);
+        }
+    };
+
+    const handleReject = async (userId, connectionId) => {
+        try {
+            setConnectingUserId(userId);
+            await rejectConnectionRequest(connectionId);
+            setConnectionStatuses((prev) => {
+                const updated = { ...prev };
+                delete updated[userId];
+                return updated;
+            });
+        } catch (err) {
+            setError(err.message || "Failed to reject connection.");
+        } finally {
+            setConnectingUserId(null);
+        }
     };
 
     const handleViewMore = () => {
-        if (!isLoading && !isLoadingMore && hasMore && !isAiMode) {
+        if (!isLoading && !isLoadingMore && hasMore) {
             fetchUsers(page + 1, true);
         }
     };
 
+    const activeOption = discoveryOptions.find(
+        (option) => option.type === selectedType
+    );
+
     return (
-        <div className="mx-auto max-w-7xl space-y-8">
-            {/* Header */}
-            <section>
-                <p className="text-sm font-medium text-indigo-600">
-                    AI-Powered Discovery
-                </p>
-
-                <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-                    Find your people
-                </h1>
-
-                <p className="mt-2 max-w-2xl text-slate-500">
-                    Ask Nexora in plain English or filter by intent to discover
-                    people nearby who share your skills, interests, and learning goals.
-                </p>
-            </section>
-
-            {/* Ask Nexora Natural-Language Search */}
-            <section className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-5 text-white shadow-md sm:p-6">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">
-                    <Sparkles size={15} />
-                    <span>Ask Nexora — Natural-Language Orbit Search</span>
-                </div>
-
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        handleAiSearch();
-                    }}
-                    className="mt-3 flex flex-col gap-3 sm:flex-row"
-                >
-                    <input
-                        type="text"
-                        value={aiPrompt}
-                        onChange={(e) => setAiPrompt(e.target.value)}
-                        placeholder='Try: "Find backend developers near me who want to learn system design"'
-                        className="flex-1 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white placeholder-slate-300 outline-none transition focus:border-cyan-400 focus:bg-white/15"
-                    />
-
-                    <div className="flex gap-2">
-                        <button
-                            type="submit"
-                            disabled={isAiSearching || !aiPrompt.trim()}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            {isAiSearching ? (
-                                <Loader2 size={16} className="animate-spin" />
-                            ) : (
-                                <Sparkles size={16} />
-                            )}
-                            <span>{isAiSearching ? "Matching..." : "Ask AI"}</span>
-                        </button>
-
-                        {isAiMode && (
-                            <button
-                                type="button"
-                                onClick={handleResetAiSearch}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-medium text-slate-200 transition hover:bg-white/20"
-                            >
-                                <RotateCcw size={15} />
-                                <span>Reset</span>
-                            </button>
-                        )}
-                    </div>
-                </form>
-
-                {/* Sample Prompts */}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-slate-400">Try:</span>
-                    {sampleAiPrompts.map((sample) => (
-                        <button
-                            key={sample}
-                            type="button"
-                            onClick={() => handleAiSearch(sample)}
-                            className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-left text-xs text-indigo-200 transition hover:border-cyan-400/50 hover:bg-white/10 hover:text-white"
-                        >
-                            {sample}
-                        </button>
-                    ))}
-                </div>
-
-                {isAiMode && aiSummary && (
-                    <div className="mt-4 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-2.5 text-xs text-cyan-200">
-                        <span className="font-semibold">AI Query Interpreted:</span>{" "}
-                        {aiSummary}
-                    </div>
-                )}
-            </section>
-
-            {/* Discovery Categories */}
-            {!isAiMode && (
-                <section>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                        {discoveryOptions.map((option) => {
-                            const Icon = option.icon;
-                            const isSelected = selectedType === option.type;
-
-                            return (
-                                <button
-                                    key={option.type}
-                                    type="button"
-                                    onClick={() => setSelectedType(option.type)}
-                                    className={`rounded-2xl border p-4 text-left transition ${
-                                        isSelected
-                                            ? "border-indigo-600 bg-indigo-600 text-white shadow-md"
-                                            : "border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-indigo-50"
-                                    }`}
-                                >
-                                    <div
-                                        className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                                            isSelected
-                                                ? "bg-white/15"
-                                                : "bg-indigo-50 text-indigo-600"
-                                        }`}
-                                    >
-                                        <Icon size={20} />
-                                    </div>
-
-                                    <p className="mt-3 font-semibold">
-                                        {option.label}
-                                    </p>
-
-                                    <p
-                                        className={`mt-1 text-xs leading-5 ${
-                                            isSelected
-                                                ? "text-indigo-100"
-                                                : "text-slate-500"
-                                        }`}
-                                    >
-                                        {option.description}
-                                    </p>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </section>
-            )}
-
-            {/* Filters */}
-            {!isAiMode && (
-                <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h2 className="font-semibold text-slate-900">
-                            {discoveryOptions.find(
-                                (option) => option.type === selectedType
-                            )?.label}{" "}
-                            discovery
-                        </h2>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                            Search within {radius} km of your discovery location.
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <label
-                            htmlFor="radius"
-                            className="text-sm font-medium text-slate-600"
-                        >
-                            Radius
-                        </label>
-
-                        <select
-                            id="radius"
-                            value={radius}
-                            onChange={(event) =>
-                                setRadius(Number(event.target.value))
-                            }
-                            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                        >
-                            <option value={2}>2 km</option>
-                            <option value={5}>5 km</option>
-                            <option value={10}>10 km</option>
-                            <option value={25}>25 km</option>
-                            <option value={50}>50 km</option>
-                            <option value={100}>100 km</option>
-                            <option value={250}>250 km</option>
-                            <option value={500}>500 km</option>
-                            <option value={1000}>1000 km</option>
-                        </select>
-                    </div>
-                </section>
-            )}
-
-            {/* Results */}
-            <section>
-                <div className="mb-5">
-                    <h2 className="text-xl font-bold text-slate-900">
-                        {isAiMode ? "AI-Ranked Orbit Matches" : "Discover people"}
-                    </h2>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                        {users.length}{" "}
-                        {users.length === 1 ? "person" : "people"} found
+        <div className="mx-auto max-w-7xl space-y-7">
+            {/* Header + Lightweight 1-Line Orbit AI Link */}
+            <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <p className="text-sm font-semibold text-indigo-600">
+                        Structured Directory
+                    </p>
+                    <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+                        Discover people
+                    </h1>
+                    <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
+                        Filter nearby members by category and distance—ranked automatically by
+                        shared interests and semantic compatibility.
                     </p>
                 </div>
 
+                <button
+                    type="button"
+                    onClick={() => navigate("/orbit-ai")}
+                    className="inline-flex items-center justify-between gap-3 self-start rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-left text-xs font-semibold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-100 lg:self-auto"
+                >
+                    <span className="flex items-center gap-2">
+                        <Sparkles size={15} className="shrink-0" />
+                        <span>Prefer plain-English search or match comparisons?</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap font-bold">
+                        Open Orbit AI <ArrowRight size={14} />
+                    </span>
+                </button>
+            </section>
+
+            {/* Discovery Category Cards */}
+            <section>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    {discoveryOptions.map((option) => {
+                        const Icon = option.icon;
+                        const isSelected = selectedType === option.type;
+
+                        return (
+                            <button
+                                key={option.type}
+                                type="button"
+                                onClick={() => setSelectedType(option.type)}
+                                className={`rounded-2xl border p-4 text-left transition ${
+                                    isSelected
+                                        ? "border-indigo-600 bg-indigo-600 text-white shadow-md"
+                                        : "border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-indigo-50"
+                                }`}
+                            >
+                                <div
+                                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                                        isSelected
+                                            ? "bg-white/15"
+                                            : "bg-indigo-50 text-indigo-600"
+                                    }`}
+                                >
+                                    <Icon size={20} />
+                                </div>
+
+                                <p className="mt-3 font-semibold">{option.label}</p>
+
+                                <p
+                                    className={`mt-1 text-xs leading-5 ${
+                                        isSelected ? "text-indigo-100" : "text-slate-500"
+                                    }`}
+                                >
+                                    {option.description}
+                                </p>
+                            </button>
+                        );
+                    })}
+                </div>
+            </section>
+
+            {/* Active Filter Bar + Radius Selector */}
+            <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div>
+                    <h2 className="text-base font-bold text-slate-900">
+                        {activeOption?.label} discovery
+                        <span className="ml-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                            {users.length} {users.length === 1 ? "person" : "people"}
+                        </span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                        Searching within {radius} km of your discovery location
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                    <label
+                        htmlFor="radius"
+                        className="text-sm font-medium text-slate-600"
+                    >
+                        Radius
+                    </label>
+
+                    <select
+                        id="radius"
+                        value={radius}
+                        onChange={(event) => setRadius(Number(event.target.value))}
+                        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    >
+                        <option value={2}>2 km</option>
+                        <option value={5}>5 km</option>
+                        <option value={10}>10 km</option>
+                        <option value={25}>25 km</option>
+                        <option value={50}>50 km</option>
+                        <option value={100}>100 km</option>
+                        <option value={250}>250 km</option>
+                        <option value={500}>500 km</option>
+                        <option value={1000}>1000 km</option>
+                    </select>
+                </div>
+            </section>
+
+            {/* Results Grid */}
+            <section>
                 {isLoading && (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
                         <Loader2
@@ -370,18 +361,14 @@ const Discover = () => {
                             className="mx-auto animate-spin text-indigo-600"
                         />
                         <p className="mt-3 text-sm text-slate-500">
-                            {isAiMode
-                                ? "Analyzing semantic fit across nearby profiles..."
-                                : "Discovering people..."}
+                            Discovering people near you...
                         </p>
                     </div>
                 )}
 
                 {!isLoading && error && (
                     <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-                        <p className="text-sm font-medium text-red-600">
-                            {error}
-                        </p>
+                        <p className="text-sm font-medium text-red-600">{error}</p>
                     </div>
                 )}
 
@@ -396,8 +383,8 @@ const Discover = () => {
                         </h3>
 
                         <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-                            Try broadening your prompt, increasing your search radius,
-                            or choosing another discovery category.
+                            Try increasing your search radius or switching to another discovery
+                            category.
                         </p>
                     </div>
                 )}
@@ -405,120 +392,38 @@ const Discover = () => {
                 {!isLoading && !error && users.length > 0 && (
                     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         {users.map((discoveredUser) => {
-                            const initial =
-                                discoveredUser.name?.charAt(0).toUpperCase() ||
-                                "U";
+                            const statusEntry = connectionStatuses[discoveredUser._id];
 
                             return (
-                                <div
+                                <UserProfileCard
                                     key={discoveredUser._id}
-                                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                                >
-                                    <div>
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex min-w-0 items-center gap-3.5">
-                                                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-indigo-100">
-                                                    {discoveredUser.profilePic?.url ? (
-                                                        <img
-                                                            src={discoveredUser.profilePic.url}
-                                                            alt={`${discoveredUser.name}'s profile`}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <div className="flex h-full w-full items-center justify-center text-lg font-semibold text-indigo-700">
-                                                            {initial}
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                <div className="min-w-0">
-                                                    <h3 className="truncate font-semibold text-slate-900">
-                                                        {discoveredUser.name}
-                                                    </h3>
-
-                                                    <p className="mt-0.5 truncate text-xs text-slate-500">
-                                                        {discoveredUser.professional?.role
-                                                            ? `${discoveredUser.professional.role}${
-                                                                  discoveredUser.professional.company
-                                                                      ? ` · ${discoveredUser.professional.company}`
-                                                                      : ""
-                                                              }`
-                                                            : discoveredUser.gender}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            {discoveredUser.matchTier && (
-                                                <span
-                                                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                                                        discoveredUser.matchTier === "Strong Match"
-                                                            ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                                                            : "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200"
-                                                    }`}
-                                                >
-                                                    {discoveredUser.matchTier}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {discoveredUser.bio && (
-                                            <p className="mt-3.5 line-clamp-2 text-sm leading-6 text-slate-500">
-                                                {discoveredUser.bio}
-                                            </p>
-                                        )}
-
-                                        {/* Verifiable AI Match Reasons */}
-                                        {discoveredUser.matchReasons?.length > 0 && (
-                                            <div className="mt-3.5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-2.5">
-                                                <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
-                                                    Why you match
-                                                </p>
-                                                <ul className="mt-1 space-y-0.5 text-xs text-slate-700">
-                                                    {discoveredUser.matchReasons.map((reason) => (
-                                                        <li key={reason}>• {reason}</li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-                                        )}
-
-                                        {discoveredUser.interests?.length > 0 && (
-                                            <div className="mt-3.5 flex flex-wrap gap-1.5">
-                                                {discoveredUser.interests
-                                                    .slice(0, 4)
-                                                    .map((interest) => (
-                                                        <span
-                                                            key={interest}
-                                                            className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600"
-                                                        >
-                                                            {interest}
-                                                        </span>
-                                                    ))}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            navigate(`/users/${discoveredUser._id}`)
-                                        }
-                                        className="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
-                                    >
-                                        View Profile
-                                    </button>
-                                </div>
+                                    person={discoveredUser}
+                                    currentUserInterests={user?.interests}
+                                    connectionStatus={statusEntry?.status}
+                                    connectionId={statusEntry?.connectionId}
+                                    isBusy={connectingUserId === discoveredUser._id}
+                                    onViewProfile={(p) => navigate(`/users/${p._id}`)}
+                                    onConnect={handleConnect}
+                                    onAccept={handleAccept}
+                                    onReject={handleReject}
+                                    onMessage={(p) =>
+                                        navigate("/messages", {
+                                            state: { userId: p._id, user: p },
+                                        })
+                                    }
+                                />
                             );
                         })}
                     </div>
                 )}
 
-                {!isLoading && !error && hasMore && users.length > 0 && !isAiMode && (
+                {!isLoading && !error && hasMore && users.length > 0 && (
                     <div className="flex justify-center py-6">
                         <button
                             type="button"
                             onClick={handleViewMore}
                             disabled={isLoadingMore}
-                            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
                         >
                             {isLoadingMore && (
                                 <Loader2 size={16} className="animate-spin" />

@@ -7,6 +7,18 @@
     <meta name="theme-color" content="#08091b" />
     <meta name="description" content="Nexora helps you discover people who share your interests, ambitions, and goals. Expand your orbit." />
     <title>Nexora — Expand Your Orbit</title>
+    <script>
+      (function () {
+          try {
+              var saved = localStorage.getItem("nexora-theme");
+              var theme = saved === "light" || saved === "dark" ? saved : "dark";
+              var root = document.documentElement;
+              root.classList.remove("light", "dark");
+              root.classList.add(theme);
+              root.style.colorScheme = theme;
+          } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

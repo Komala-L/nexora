@@ -1,5 +1,6 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAdminAuth } from "../../context/AdminAuthContext";
+import ThemeToggle from "../ThemeToggle";
 
 const navigation = [
     { label: "Overview", icon: "◫", path: "/admin" },
@@ -115,6 +116,8 @@ const AdminLayout = () => {
                         </div>
                     </div>
 
+                    <ThemeToggle variant="full"/>
+                    
                     <button
                         type="button"
                         onClick={handleLogout}

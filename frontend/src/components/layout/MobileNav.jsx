@@ -1,5 +1,6 @@
 import { Compass, Home, MessageCircle, User, UserPlus, Sparkles } from "lucide-react";
 import { NavLink } from "react-router-dom";
+import ThemeToggle from "../ThemeToggle";
 
 const mobileNavItems = [
     { label: "Home", path: "/home", icon: Home },
@@ -27,6 +28,7 @@ const MobileNav = () => {
                     >
                         <Icon className="h-5 w-5" />
                         <span>{label}</span>
+                        <ThemeToggle/>
                     </NavLink>
                 ))}
             </div>

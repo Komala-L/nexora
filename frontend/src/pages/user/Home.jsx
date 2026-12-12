@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    CheckCircle2,
+    ArrowRight,
+    Check,
+    Compass,
     Loader2,
     MapPin,
+    Send,
+    Sparkles,
+    UserCheck,
+    UserPlus,
     Users,
+    X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -17,276 +24,215 @@ import {
     getReceivedConnectionRequests,
     getSentConnectionRequests,
     acceptConnectionRequest,
-    rejectConnectionRequest
+    rejectConnectionRequest,
 } from "../../services/connection.service";
+import UserProfileCard from "../../components/UserProfileCard";
+
+const QUICK_ORBIT_PROMPTS = [
+    "Find backend developers near me who know Node.js or MongoDB",
+    "Students preparing for DSA and system design interviews",
+    "AI builders exploring LLMs, RAG, or startups",
+];
 
 const Home = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
-    
-    const [discoveredUsers, setDiscoveredUsers] = useState([]);
-    const [page, setPage] = useState(1);
-    const [hasMore, setHasMore] = useState(false);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
-    const [discoveryType, setDiscoveryType] = useState("nearby");
-    const [radius, setRadius] = useState(25);
+
+    const [featuredUsers, setFeaturedUsers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isUpdatingLocation, setIsUpdatingLocation] = useState(false);
     const [locationRequired, setLocationRequired] = useState(false);
     const [locationError, setLocationError] = useState("");
     const [error, setError] = useState("");
+
     const [connectionStatuses, setConnectionStatuses] = useState({});
     const [connectingUserId, setConnectingUserId] = useState(null);
+    const [stats, setStats] = useState({
+        connections: 0,
+        received: 0,
+        sent: 0,
+    });
+    const [pendingReceived, setPendingReceived] = useState([]);
+    const [quickPrompt, setQuickPrompt] = useState("");
 
-    const fetchDiscoveredUsers = async (
-        type = discoveryType,
-        selectedRadius = radius,
-        nextPage = 1,
-        append = false
-    ) => {
+    const fetchFeaturedUsers = async () => {
         if (!user?.locationDetails) {
-            setDiscoveredUsers([]);
-            setHasMore(false);
+            setFeaturedUsers([]);
             setLocationRequired(true);
             setError("");
             setIsLoading(false);
-            setIsLoadingMore(false);
             return;
         }
 
         try {
-            if (append) {
-                setIsLoadingMore(true);
-            } else {
-                setIsLoading(true);
-                setError("");
-                setDiscoveredUsers([]);
-            }
-
+            setIsLoading(true);
+            setError("");
             setLocationRequired(false);
 
-            const response = await discoverUsers(
-                type,
-                9,
-                selectedRadius,
-                nextPage
-            );
-
-            const fetchedUsers = response.data.users || [];
-
-            setDiscoveredUsers((previous) => {
-                if (!append) return fetchedUsers;
-
-                const existingIds = new Set(
-                    previous.map((person) => person._id)
-                );
-
-                return [
-                    ...previous,
-                    ...fetchedUsers.filter(
-                        (person) => !existingIds.has(person._id)
-                    ),
-                ];
-            });
-
-            setPage(nextPage);
-            setHasMore(Boolean(response.data.hasMore));
-        } catch (error) {
-            console.error("Failed to discover users:", error);
-
+            const response = await discoverUsers("nearby", 3, 25, 1);
+            setFeaturedUsers(response.data.users || []);
+        } catch (err) {
+            console.error("Failed to load featured users:", err);
             if (
-                error.message ===
+                err.message ===
                 "Please update your location before discovering users."
             ) {
                 setLocationRequired(true);
-                setDiscoveredUsers([]);
-                setHasMore(false);
+                setFeaturedUsers([]);
             } else {
-                setError(error.message || "Failed to discover users.");
+                setError(err.message || "Failed to load people in your orbit.");
             }
         } finally {
             setIsLoading(false);
-            setIsLoadingMore(false);
         }
     };
 
-
-    const fetchConnectionStatuses = async () => {
+    const fetchOrbitSummary = async () => {
         try {
-            const [
-                connectionsResponse,
-                receivedResponse,
-                sentResponse,
-            ] = await Promise.all([
-                getMyConnections(),
-                getReceivedConnectionRequests(),
-                getSentConnectionRequests(),
-            ]);
+            const [connectionsResponse, receivedResponse, sentResponse] =
+                await Promise.all([
+                    getMyConnections(),
+                    getReceivedConnectionRequests(),
+                    getSentConnectionRequests(),
+                ]);
 
             const statuses = {};
-
-            const connections =
-                connectionsResponse.data.connections || [];
+            const connections = connectionsResponse.data.connections || [];
+            const receivedRequests = receivedResponse.data.requests || [];
+            const sentRequests = sentResponse.data.requests || [];
 
             connections.forEach((connection) => {
-                statuses[connection.user._id] = {
-                    status: "connected",
-                    connectionId: connection.connectionId,
-                };
+                if (connection.user?._id) {
+                    statuses[connection.user._id] = {
+                        status: "connected",
+                        connectionId: connection.connectionId,
+                    };
+                }
             });
-
-            const receivedRequests =
-                receivedResponse.data.requests || [];
 
             receivedRequests.forEach((request) => {
-                statuses[request.requester._id] = {
-                    status: "received",
-                    connectionId: request._id,
-                };
+                if (request.requester?._id) {
+                    statuses[request.requester._id] = {
+                        status: "received",
+                        connectionId: request._id,
+                    };
+                }
             });
 
-            const sentRequests =
-                sentResponse.data.requests || [];
-
             sentRequests.forEach((request) => {
-                statuses[request.recipient._id] = {
-                    status: "pending",
-                    connectionId: request._id,
-                };
+                if (request.recipient?._id) {
+                    statuses[request.recipient._id] = {
+                        status: "pending",
+                        connectionId: request._id,
+                    };
+                }
             });
 
             setConnectionStatuses(statuses);
-        } catch (error) {
-            console.error(
-                "Failed to fetch connection statuses:",
-                error
-            );
+            setPendingReceived(receivedRequests.slice(0, 3));
+            setStats({
+                connections: connections.length,
+                received: receivedRequests.length,
+                sent: sentRequests.length,
+            });
+        } catch (err) {
+            console.error("Failed to fetch orbit summary:", err);
         }
+    };
+
+    useEffect(() => {
+        fetchFeaturedUsers();
+        fetchOrbitSummary();
+    }, [user?._id]);
+
+    const handleLaunchOrbitAi = (promptText) => {
+        const cleaned = (promptText ?? quickPrompt).trim();
+        if (!cleaned) {
+            navigate("/orbit-ai");
+            return;
+        }
+        navigate(`/orbit-ai?q=${encodeURIComponent(cleaned)}`, {
+            state: { initialPrompt: cleaned },
+        });
     };
 
     const handleConnect = async (userId) => {
         try {
             setConnectingUserId(userId);
+            const response = await sendConnectionRequest(userId);
+            const connection = response.data.connection;
 
-            const response =
-                await sendConnectionRequest(userId);
-
-            const connection =
-                response.data.connection;
-
-            if (
-                response.message ===
-                "Connection request accepted automatically"
-            ) {
-                setConnectionStatuses((previous) => ({
-                    ...previous,
-                    [userId]: {
-                        status: "connected",
-                        connectionId: connection._id,
-                    },
+            if (response.message === "Connection request accepted automatically") {
+                setConnectionStatuses((prev) => ({
+                    ...prev,
+                    [userId]: { status: "connected", connectionId: connection._id },
                 }));
+                setStats((prev) => ({ ...prev, connections: prev.connections + 1 }));
             } else {
-                setConnectionStatuses((previous) => ({
-                    ...previous,
-                    [userId]: {
-                        status: "pending",
-                        connectionId: connection._id,
-                    },
+                setConnectionStatuses((prev) => ({
+                    ...prev,
+                    [userId]: { status: "pending", connectionId: connection._id },
                 }));
+                setStats((prev) => ({ ...prev, sent: prev.sent + 1 }));
             }
-        } catch (error) {
-            console.error(
-                "Failed to send connection request:",
-                error
-            );
-
-            setError(
-                error.message ||
-                "Failed to send connection request."
-            );
+        } catch (err) {
+            setError(err.message || "Failed to send connection request.");
         } finally {
             setConnectingUserId(null);
         }
     };
 
-    const handleAccept = async (
-        userId,
-        connectionId
-    ) => {
+    const handleAccept = async (userId, connectionId) => {
         try {
             setConnectingUserId(userId);
+            await acceptConnectionRequest(connectionId);
 
-            await acceptConnectionRequest(
-                connectionId
-            );
-
-            setConnectionStatuses((previous) => ({
-                ...previous,
-                [userId]: {
-                    status: "connected",
-                    connectionId,
-                },
+            setConnectionStatuses((prev) => ({
+                ...prev,
+                [userId]: { status: "connected", connectionId },
             }));
-        } catch (error) {
-            console.error(
-                "Failed to accept connection:",
-                error
+            setPendingReceived((prev) =>
+                prev.filter((req) => req._id !== connectionId)
             );
-
-            setError(
-                error.message ||
-                "Failed to accept connection."
-            );
+            setStats((prev) => ({
+                ...prev,
+                connections: prev.connections + 1,
+                received: Math.max(0, prev.received - 1),
+            }));
+        } catch (err) {
+            setError(err.message || "Failed to accept connection.");
         } finally {
             setConnectingUserId(null);
         }
     };
 
-    const handleReject = async (
-        userId,
-        connectionId
-    ) => {
+    const handleReject = async (userId, connectionId) => {
         try {
             setConnectingUserId(userId);
+            await rejectConnectionRequest(connectionId);
 
-            await rejectConnectionRequest(
-                connectionId
-            );
-
-            setConnectionStatuses((previous) => {
-                const updated = {
-                    ...previous,
-                };
-
+            setConnectionStatuses((prev) => {
+                const updated = { ...prev };
                 delete updated[userId];
-
                 return updated;
             });
-        } catch (error) {
-            console.error(
-                "Failed to reject connection:",
-                error
+            setPendingReceived((prev) =>
+                prev.filter((req) => req._id !== connectionId)
             );
-
-            setError(
-                error.message ||
-                "Failed to reject connection."
-            );
+            setStats((prev) => ({
+                ...prev,
+                received: Math.max(0, prev.received - 1),
+            }));
+        } catch (err) {
+            setError(err.message || "Failed to reject connection.");
         } finally {
             setConnectingUserId(null);
         }
     };
-
-    useEffect(() => {
-        fetchDiscoveredUsers();
-        fetchConnectionStatuses();
-    }, [user?._id]);
 
     const handleEnableLocation = () => {
         if (!navigator.geolocation) {
-            setLocationError(
-                "Location services are not supported by your browser."
-            );
+            setLocationError("Location services are not supported by your browser.");
             return;
         }
 
@@ -296,49 +242,25 @@ const Home = () => {
         navigator.geolocation.getCurrentPosition(
             async (position) => {
                 try {
-                    const { latitude, longitude } =
-                        position.coords;
-
-                    await updateUserLocation(
-                        longitude,
-                        latitude
-                    );
-
-                    await fetchDiscoveredUsers();
-                } catch (error) {
-                    console.error(
-                        "Failed to update location:",
-                        error
-                    );
-
-                    setLocationError(
-                        error.message ||
-                        "Failed to update your location."
-                    );
+                    const { latitude, longitude } = position.coords;
+                    await updateUserLocation(longitude, latitude);
+                    await fetchFeaturedUsers();
+                } catch (err) {
+                    setLocationError(err.message || "Failed to update your location.");
                 } finally {
                     setIsUpdatingLocation(false);
                 }
             },
-            (error) => {
-                console.error(
-                    "Geolocation error:",
-                    error
-                );
-
-                let message =
-                    "Unable to access your location.";
-
-                if (error.code === 1) {
+            (geoError) => {
+                let message = "Unable to access your location.";
+                if (geoError.code === 1) {
                     message =
                         "Location permission was denied. Please allow location access in your browser settings.";
-                } else if (error.code === 2) {
-                    message =
-                        "Your location could not be determined. Please try again.";
-                } else if (error.code === 3) {
-                    message =
-                        "Location request timed out. Please try again.";
+                } else if (geoError.code === 2) {
+                    message = "Your location could not be determined. Please try again.";
+                } else if (geoError.code === 3) {
+                    message = "Location request timed out. Please try again.";
                 }
-
                 setLocationError(message);
                 setIsUpdatingLocation(false);
             },
@@ -352,482 +274,390 @@ const Home = () => {
 
     return (
         <div className="mx-auto max-w-7xl space-y-8">
-            {/* Welcome Section */}
-            <section>
-                <p className="text-sm font-medium text-indigo-600">
-                    Welcome back
-                </p>
+            {/* Personal Greeting Header */}
+            <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p className="text-sm font-semibold text-indigo-600">
+                        Your Orbit Overview
+                    </p>
+                    <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+                        Welcome back, {user?.name?.split(" ")[0] || "Explorer"}
+                    </h1>
+                    <p className="mt-1.5 text-sm text-slate-500">
+                        Check your requests, launch an AI search, or jump into curated people nearby.
+                    </p>
+                </div>
 
-                <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-                    Hello, {user?.name || "User"} 👋
-                </h1>
-
-                <p className="mt-2 text-slate-500">
-                    Discover people around you and build meaningful
-                    connections.
-                </p>
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                        type="button"
+                        onClick={() => navigate("/discover")}
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                        <Compass size={16} />
+                        Browse Discover
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => navigate("/orbit-ai")}
+                        className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+                    >
+                        <Sparkles size={16} />
+                        Open Orbit AI
+                    </button>
+                </div>
             </section>
 
-            {/* Discovery Overview */}
-            <section className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            {/* 3 Actionable Orbit KPI Cards */}
+            <section className="grid gap-4 sm:grid-cols-3">
+                <button
+                    type="button"
+                    onClick={() => navigate("/connections")}
+                    className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+                >
                     <div className="flex items-center gap-4">
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                            <Users size={21} />
+                            <UserCheck size={20} />
                         </div>
-
                         <div>
-                            <p className="text-sm text-slate-500">
-                                People discovered
+                            <p className="text-xs font-medium text-slate-500">
+                                Active Connections
                             </p>
-
-                            <p className="mt-1 text-2xl font-bold text-slate-900">
-                                {isLoading
-                                    ? "—"
-                                    : discoveredUsers.length}
+                            <p className="mt-0.5 text-2xl font-bold text-slate-900">
+                                {stats.connections}
                             </p>
                         </div>
                     </div>
-                </div>
+                    <ArrowRight
+                        size={16}
+                        className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
+                    />
+                </button>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <button
+                    type="button"
+                    onClick={() => navigate("/requests")}
+                    className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md"
+                >
                     <div className="flex items-center gap-4">
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
-                            <MapPin size={21} />
+                            <UserPlus size={20} />
                         </div>
-
                         <div>
-                            <p className="text-sm text-slate-500">
-                                Discovery
+                            <p className="text-xs font-medium text-slate-500">
+                                Pending Requests
                             </p>
-
-                            <p className="mt-1 text-sm font-semibold text-slate-900">
-                                {locationRequired
-                                    ? "Location required"
-                                    : "People around you"}
+                            <p className="mt-0.5 text-2xl font-bold text-slate-900">
+                                {stats.received}
                             </p>
                         </div>
                     </div>
+                    <ArrowRight
+                        size={16}
+                        className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
+                    />
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => navigate("/requests")}
+                    className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
+                >
+                    <div className="flex items-center gap-4">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                            <Send size={19} />
+                        </div>
+                        <div>
+                            <p className="text-xs font-medium text-slate-500">
+                                Sent Invites
+                            </p>
+                            <p className="mt-0.5 text-2xl font-bold text-slate-900">
+                                {stats.sent}
+                            </p>
+                        </div>
+                    </div>
+                    <ArrowRight
+                        size={16}
+                        className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
+                    />
+                </button>
+            </section>
+
+            {/* Compact Orbit AI Quick-Launch Bar */}
+            <section className="relative overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-600 via-violet-600 to-cyan-600 p-5 text-white shadow-md sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-100">
+                        <Sparkles size={15} />
+                        <span>Orbit AI Concierge</span>
+                    </div>
+                    <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
+                        Natural-Language Matchmaking
+                    </span>
+                </div>
+
+                <h2 className="mt-2 text-lg font-bold sm:text-xl">
+                    Who would you like to meet today?
+                </h2>
+
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        handleLaunchOrbitAi();
+                    }}
+                    className="mt-4 flex flex-col gap-2.5 sm:flex-row"
+                >
+                    <input
+                        type="text"
+                        value={quickPrompt}
+                        onChange={(event) => setQuickPrompt(event.target.value)}
+                        placeholder='Ask anything, e.g. "Find React or Node.js devs within 15 km"'
+                        className="flex-1 rounded-xl border border-white/25 bg-slate-950/25 px-4 py-3 text-sm text-white placeholder:text-white/80! backdrop-blur-sm outline-none transition focus:border-white focus:bg-slate-950/35"
+                    />
+                    <button
+                        type="submit"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
+                    >
+                        <Sparkles size={15} />
+                        Ask Orbit AI
+                    </button>
+                </form>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-indigo-100/90">Try:</span>
+                    {QUICK_ORBIT_PROMPTS.map((prompt) => (
+                        <button
+                            key={prompt}
+                            type="button"
+                            onClick={() => handleLaunchOrbitAi(prompt)}
+                            className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-left text-xs text-white transition hover:bg-white/20"
+                        >
+                            {prompt}
+                        </button>
+                    ))}
                 </div>
             </section>
 
-            {/* Discovery */}
-            <section>
-                <div className="mb-5">
-                    <div>
-                        <p className="text-sm font-semibold text-indigo-600">
-                            Discovery
-                        </p>
-
-                        <h2 className="mt-1 text-2xl font-bold text-slate-900">
-                            Find your people
-                        </h2>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                            Discover people based on your interests,
-                            goals, and location.
-                        </p>
-                    </div>
-                </div>
-
-                {/* Discovery Controls */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-
-                        {/* Categories */}
-                        <div className="flex flex-wrap gap-2">
-                            {[
-                                {
-                                    value: "nearby",
-                                    label: "Nearby",
-                                    icon: MapPin,
-                                },
-                                {
-                                    value: "friends",
-                                    label: "Friends",
-                                    icon: Users,
-                                },
-                                {
-                                    value: "professional",
-                                    label: "Professional",
-                                    icon: CheckCircle2,
-                                },
-                                {
-                                    value: "learning",
-                                    label: "Learning",
-                                    icon: CheckCircle2,
-                                },
-                                {
-                                    value: "interests",
-                                    label: "Interests",
-                                    icon: CheckCircle2,
-                                },
-                            ].map((category) => {
-                                const Icon = category.icon;
-                                const isActive =
-                                    discoveryType === category.value;
-
-                                return (
-                                    <button
-                                        key={category.value}
-                                        type="button"
-                                        onClick={() => {
-                                            if (discoveryType === category.value) return;
-
-                                            setDiscoveryType(category.value);
-
-                                            fetchDiscoveredUsers(
-                                                category.value,
-                                                radius,
-                                                1,
-                                                false
-                                            );
-                                        }}
-                                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                                            isActive
-                                                ? "bg-indigo-600 text-white shadow-sm"
-                                                : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                                        }`}
-                                    >
-                                        <Icon size={16} />
-                                        {category.label}
-                                    </button>
-                                );
-                            })}
+            {/* Incoming Connection Requests Preview (Only shown when requests are waiting) */}
+            {pendingReceived.length > 0 && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-base font-bold text-slate-900">
+                                Incoming Requests ({stats.received})
+                            </h2>
+                            <p className="text-xs text-slate-500">
+                                People who want to join your orbit
+                            </p>
                         </div>
-
-                        {/* Radius */}
-                        <div className="flex items-center gap-3">
-                            <label
-                                htmlFor="discovery-radius"
-                                className="text-sm font-medium text-slate-500"
-                            >
-                                Radius
-                            </label>
-
-                            <select
-                                id="discovery-radius"
-                                value={radius}
-                                onChange={(event) => {
-                                    const newRadius = Number(event.target.value);
-
-                                    setRadius(newRadius);
-
-                                    fetchDiscoveredUsers(
-                                        discoveryType,
-                                        newRadius,
-                                        1,
-                                        false
-                                    );
-                                }}
-                                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-                            >
-                                <option value={2}>2 km</option>
-                                <option value={5}>5 km</option>
-                                <option value={10}>10 km</option>
-                                <option value={25}>25 km</option>
-                                <option value={50}>50 km</option>
-                                <option value={100}>100 km</option>
-                                <option value={250}>250 km</option>
-                                <option value={500}>500 km</option>
-                                <option value={1000}>1000 km</option>
-                            </select>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/requests")}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-500"
+                        >
+                            View all <ArrowRight size={14} />
+                        </button>
                     </div>
-                </div>
 
-                {/* Loading */}
-                {isLoading && (
-                    <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-                        <Loader2
-                            size={22}
-                            className="mx-auto animate-spin text-indigo-600"
-                        />
+                    <div className="mt-4 divide-y divide-slate-100">
+                        {pendingReceived.map((request) => {
+                            const requester = request.requester;
+                            if (!requester) return null;
+                            const isBusy = connectingUserId === requester._id;
 
-                        <p className="mt-3 text-sm text-slate-500">
-                            Discovering people...
-                        </p>
-                    </div>
-                )}
-
-                {/* Location Required */}
-                {!isLoading && locationRequired && (
-                    <div className="mt-5 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm sm:p-8">
-                        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-                                <MapPin size={25} />
-                            </div>
-
-                            <div className="flex-1">
-                                <h3 className="font-semibold text-slate-900">
-                                    Enable location to discover people
-                                </h3>
-
-                                <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-                                    Nexora uses your location to find
-                                    relevant people around you. Your exact
-                                    location is kept protected and is not
-                                    shown to other users.
-                                </p>
-
-                                {locationError && (
-                                    <p className="mt-3 text-sm font-medium text-red-600">
-                                        {locationError}
-                                    </p>
-                                )}
-
-                                <button
-                                    type="button"
-                                    onClick={handleEnableLocation}
-                                    disabled={isUpdatingLocation}
-                                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                            return (
+                                <div
+                                    key={request._id}
+                                    className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                                 >
-                                    {isUpdatingLocation ? (
-                                        <>
-                                            <Loader2
-                                                size={17}
-                                                className="animate-spin"
-                                            />
-                                            Updating location...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <MapPin size={17} />
-                                            Enable Location
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Generic Error */}
-                {!isLoading &&
-                    !locationRequired &&
-                    error && (
-                        <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-                            <p className="text-sm text-red-600">
-                                {error}
-                            </p>
-                        </div>
-                    )}
-
-                {/* Empty */}
-                {!isLoading &&
-                    !locationRequired &&
-                    !error &&
-                    discoveredUsers.length === 0 && (
-                        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-                                <Users
-                                    size={20}
-                                    className="text-slate-500"
-                                />
-                            </div>
-
-                            <h3 className="mt-4 font-semibold text-slate-900">
-                                No people found
-                            </h3>
-
-                            <p className="mt-1 text-sm text-slate-500">
-                                Try another discovery category or increase
-                                your search radius.
-                            </p>
-                        </div>
-                    )}
-
-                {/* Discovered Users */}
-                {!isLoading &&
-                    !locationRequired &&
-                    !error &&
-                    discoveredUsers.length > 0 && (
-                        <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                            {discoveredUsers.map((discoveredUser) => {
-                                const initial =
-                                    discoveredUser.name
-                                        ?.charAt(0)
-                                        .toUpperCase() || "U";
-
-                                const connectionStatus =
-                                    connectionStatuses[
-                                        discoveredUser._id
-                                    ]?.status;
-
-                                const isConnecting =
-                                    connectingUserId ===
-                                    discoveredUser._id;
-
-                                return (
-                                    <div
-                                        key={discoveredUser._id}
-                                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/users/${requester._id}`)}
+                                        className="flex min-w-0 items-center gap-3 text-left"
                                     >
-                                        <div className="flex items-center gap-4">
-                                            {discoveredUser.profilePic?.url ? (
+                                        {requester.profilePic?.url ? (
                                             <img
-                                                src={discoveredUser.profilePic.url}
-                                                alt={discoveredUser.name || "User"}
-                                                className="h-12 w-12 shrink-0 rounded-2xl object-cover"
+                                                src={requester.profilePic.url}
+                                                alt={requester.name}
+                                                className="h-11 w-11 shrink-0 rounded-xl object-cover"
                                             />
                                         ) : (
-                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-lg font-semibold text-indigo-700">
-                                                {initial}
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 font-bold text-indigo-700">
+                                                {requester.name?.charAt(0)?.toUpperCase() || "U"}
                                             </div>
                                         )}
-
-                                            <div className="min-w-0">
-                                                <h3 className="truncate font-semibold text-slate-900">
-                                                    {discoveredUser.name}
-                                                </h3>
-
-                                                <p className="mt-1 text-sm capitalize text-slate-500">
-                                                    {discoveredUser.gender ||
-                                                        "Nexora user"}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {discoveredUser.bio && (
-                                            <p className="mt-4 line-clamp-2 text-sm leading-6 text-slate-500">
-                                                {discoveredUser.bio}
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-semibold text-slate-900">
+                                                {requester.name}
                                             </p>
-                                        )}
+                                            <p className="truncate text-xs text-slate-500">
+                                                {requester.professional?.role ||
+                                                    requester.bio ||
+                                                    "Wants to connect with you"}
+                                            </p>
+                                        </div>
+                                    </button>
 
-                                        {discoveredUser.interests?.length >
-                                            0 && (
-                                            <div className="mt-4 flex flex-wrap gap-1.5">
-                                                {discoveredUser.interests
-                                                    .slice(0, 3)
-                                                    .map((interest) => (
-                                                        <span
-                                                            key={interest}
-                                                            className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-600"
-                                                        >
-                                                            {interest}
-                                                        </span>
-                                                    ))}
-                                            </div>
-                                        )}
-                                        
-                                        <div className="mt-5 flex gap-2">
+                                    <div className="flex items-center gap-2">
                                         <button
                                             type="button"
+                                            disabled={isBusy}
                                             onClick={() =>
-                                                navigate(`/users/${discoveredUser._id}`)
+                                                handleAccept(requester._id, request._id)
                                             }
-                                            className="mt-4 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-indigo-600"
+                                            className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
                                         >
-                                            View Profile
+                                            <Check size={14} />
+                                            Accept
                                         </button>
-
-                                        {/* Connection Actions */}
-                                        {connectionStatus ===
-                                        "received" ? (
-                                            <div className="mt-5 flex gap-2">
-                                                <button
-                                                    type="button"
-                                                    disabled={isConnecting}
-                                                    onClick={() =>
-                                                        handleAccept(
-                                                            discoveredUser._id,
-                                                            connectionStatuses[
-                                                                discoveredUser._id
-                                                            ].connectionId
-                                                        )
-                                                    }
-                                                    className="flex-1 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
-                                                >
-                                                    {isConnecting
-                                                        ? "Processing..."
-                                                        : "Accept"}
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    disabled={isConnecting}
-                                                    onClick={() =>
-                                                        handleReject(
-                                                            discoveredUser._id,
-                                                            connectionStatuses[
-                                                                discoveredUser._id
-                                                            ].connectionId
-                                                        )
-                                                    }
-                                                    className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                                                >
-                                                    Reject
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                disabled={
-                                                    connectionStatus ===
-                                                        "pending" ||
-                                                    connectionStatus ===
-                                                        "connected" ||
-                                                    isConnecting
-                                                }
-                                                onClick={() =>
-                                                    handleConnect(
-                                                        discoveredUser._id
-                                                    )
-                                                }
-                                                className={`mt-5 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                                                    connectionStatus ===
-                                                    "connected"
-                                                        ? "cursor-default bg-emerald-50 text-emerald-700"
-                                                        : connectionStatus ===
-                                                        "pending"
-                                                        ? "cursor-default bg-slate-100 text-slate-600"
-                                                        : "bg-indigo-600 text-white hover:bg-indigo-500"
-                                                }`}
-                                            >
-                                                {isConnecting
-                                                    ? "Connecting..."
-                                                    : connectionStatus ===
-                                                    "connected"
-                                                    ? "Connected"
-                                                    : connectionStatus ===
-                                                    "pending"
-                                                    ? "Pending"
-                                                    : "Connect"}
-                                            </button>
-                                        )}
-                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={isBusy}
+                                            onClick={() =>
+                                                handleReject(requester._id, request._id)
+                                            }
+                                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                                        >
+                                            <X size={14} />
+                                            Decline
+                                        </button>
                                     </div>
-                                );
-                            })}
-                        </div>  
-                    )}
-                    {hasMore && (
-                        <div className="mt-8 flex justify-center">
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+            )}
+
+            {/* Location Required Prompt */}
+            {!isLoading && locationRequired && (
+                <section className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                            <MapPin size={25} />
+                        </div>
+
+                        <div className="flex-1">
+                            <h3 className="font-semibold text-slate-900">
+                                Enable location to unlock your nearby orbit
+                            </h3>
+                            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
+                                Nexora uses approximate distance to surface relevant peers around
+                                you. Your exact coordinates are never shown to other users.
+                            </p>
+
+                            {locationError && (
+                                <p className="mt-3 text-sm font-medium text-red-600">
+                                    {locationError}
+                                </p>
+                            )}
+
                             <button
                                 type="button"
-                                onClick={() =>
-                                    fetchDiscoveredUsers(
-                                        discoveryType,
-                                        radius,
-                                        page + 1,
-                                        true
-                                    )
-                                }
-                                disabled={isLoadingMore}
-                                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                                onClick={handleEnableLocation}
+                                disabled={isUpdatingLocation}
+                                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
                             >
-                                {isLoadingMore ? (
+                                {isUpdatingLocation ? (
                                     <>
-                                        <Loader2 size={17} className="animate-spin" />
-                                        Loading more...
+                                        <Loader2 size={16} className="animate-spin" />
+                                        Updating location...
                                     </>
                                 ) : (
-                                    "View More"
+                                    <>
+                                        <MapPin size={16} />
+                                        Enable Location
+                                    </>
                                 )}
                             </button>
                         </div>
+                    </div>
+                </section>
+            )}
+
+            {/* Top 3 Curated Orbit Picks (Links to full Discover directory) */}
+            {!locationRequired && (
+                <section>
+                    <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                                Highlighted Nearby
+                            </p>
+                            <h2 className="mt-1 text-xl font-bold text-slate-900">
+                                Top picks in your orbit
+                            </h2>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => navigate("/discover")}
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 transition hover:text-indigo-500"
+                        >
+                            Explore all in Discover
+                            <ArrowRight size={15} />
+                        </button>
+                    </div>
+
+                    {isLoading ? (
+                        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+                            <Loader2
+                                size={22}
+                                className="mx-auto animate-spin text-indigo-600"
+                            />
+                            <p className="mt-3 text-sm text-slate-500">
+                                Loading people in your orbit...
+                            </p>
+                        </div>
+                    ) : error ? (
+                        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+                            <p className="text-sm text-red-600">{error}</p>
+                        </div>
+                    ) : featuredUsers.length === 0 ? (
+                        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
+                                <Users size={20} className="text-slate-500" />
+                            </div>
+                            <h3 className="mt-3 font-semibold text-slate-900">
+                                No nearby highlights yet
+                            </h3>
+                            <p className="mt-1 text-sm text-slate-500">
+                                Expand your search radius or explore categories inside Discover.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => navigate("/discover")}
+                                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+                            >
+                                Go to Discover <ArrowRight size={15} />
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                            {featuredUsers.map((person) => {
+                                const statusEntry = connectionStatuses[person._id];
+                                return (
+                                    <UserProfileCard
+                                        key={person._id}
+                                        person={person}
+                                        currentUserInterests={user?.interests}
+                                        connectionStatus={statusEntry?.status}
+                                        connectionId={statusEntry?.connectionId}
+                                        isBusy={connectingUserId === person._id}
+                                        onViewProfile={(p) => navigate(`/users/${p._id}`)}
+                                        onConnect={handleConnect}
+                                        onAccept={handleAccept}
+                                        onReject={handleReject}
+                                        onMessage={(p) =>
+                                            navigate("/messages", {
+                                                state: { userId: p._id, user: p },
+                                            })
+                                        }
+                                    />
+                                );
+                            })}
+                        </div>
                     )}
-            </section>
+                </section>
+            )}
         </div>
     );
 };

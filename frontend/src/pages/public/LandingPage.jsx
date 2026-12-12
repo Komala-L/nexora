@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import "./LandingPage.css";
+import ThemeToggle from "../../components/ThemeToggle";
 
 const Hero3D = lazy(
     () => import("../../components/landing/Hero3D")
@@ -109,6 +110,7 @@ function Navbar() {
                     <a href="#about" onClick={closeMenu}>About</a>
 
                     <div className="landing-nav-actions">
+                        <ThemeToggle />
                         <Link
                             to="/login"
                             className="landing-login"
@@ -152,7 +154,7 @@ function LandingPage() {
     };
 
     return (
-        <main className="nexora-landing">
+        <main className="nexora-public-theme nexora-landing">
             <Navbar />
 
             <section className="landing-hero" id="home">

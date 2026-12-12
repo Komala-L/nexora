@@ -1287,3 +1287,464 @@
 .brand-logo-image {
     padding: 4px;
 }
+
+/* ==========================================================================
+   NEXORA LANDING PAGE — "DAYLIGHT ORBIT" LIGHT MODE
+   (Applies only when <html class="light">; Dark Mode above stays untouched)
+   ========================================================================== */
+
+html.light .nexora-landing {
+    background-color: #f8faff;
+    background-image:
+        radial-gradient(circle at 10% 8%, rgba(99, 102, 241, 0.11), transparent 36%),
+        radial-gradient(circle at 90% 14%, rgba(6, 182, 212, 0.1), transparent 34%),
+        radial-gradient(circle at 50% 62%, rgba(139, 92, 246, 0.06), transparent 45%);
+    color: #0f172a;
+}
+
+/* ---------- Navbar (Frosted Glass White) ---------- */
+html.light .nexora-landing .landing-header {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(99, 102, 241, 0.14);
+    box-shadow: 0 6px 28px -14px rgba(15, 23, 42, 0.1);
+}
+
+html.light .nexora-landing .landing-brand {
+    color: #0b1120;
+}
+
+html.light .nexora-landing .brand-mark {
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.25);
+}
+
+html.light .nexora-landing .brand-period {
+    color: #4f46e5;
+}
+
+html.light .nexora-landing .landing-nav-links > a {
+    color: #334155;
+    font-weight: 500;
+}
+
+html.light .nexora-landing .landing-nav-links > a:hover {
+    color: #4f46e5;
+}
+
+html.light .nexora-landing .landing-login {
+    color: #1e293b;
+    font-weight: 600;
+}
+
+html.light .nexora-landing .landing-login:hover {
+    color: #4f46e5;
+    background: rgba(99, 102, 241, 0.08);
+}
+
+html.light .nexora-landing .landing-register {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: #ffffff;
+    border: 1px solid rgba(79, 70, 229, 0.2);
+    box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.52);
+}
+
+html.light .nexora-landing .landing-register:hover {
+    background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+    color: #ffffff;
+    box-shadow: 0 14px 28px -8px rgba(79, 70, 229, 0.62);
+    transform: translateY(-1px);
+}
+
+html.light .nexora-landing .mobile-menu-toggle {
+    color: #0f172a;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+}
+
+@media (max-width: 900px) {
+    html.light .nexora-landing .landing-nav-links.is-open {
+        background: rgba(255, 255, 255, 0.97);
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 24px 48px -16px rgba(15, 23, 42, 0.16);
+    }
+}
+
+/* ---------- Hero Section ---------- */
+html.light .nexora-landing .landing-hero {
+    background: transparent;
+}
+
+html.light .nexora-landing .hero-grid {
+    background-image:
+        linear-gradient(rgba(99, 102, 241, 0.065) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 102, 241, 0.065) 1px, transparent 1px);
+    opacity: 0.75;
+}
+
+html.light .nexora-landing .hero-glow-one {
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, transparent 68%);
+    opacity: 0.9;
+}
+
+html.light .nexora-landing .hero-glow-two {
+    background: radial-gradient(circle, rgba(6, 182, 212, 0.16) 0%, transparent 68%);
+    opacity: 0.9;
+}
+
+html.light .nexora-landing .hero-eyebrow {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(99, 102, 241, 0.22);
+    color: #4338ca;
+    box-shadow: 0 4px 14px -6px rgba(79, 70, 229, 0.2);
+}
+
+html.light .nexora-landing .eyebrow-pulse {
+    background: #06b6d4;
+    box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.2);
+}
+
+html.light .nexora-landing .hero-content h1 {
+    color: #0b1120;
+}
+
+html.light .nexora-landing .hero-content h1 span {
+    background: linear-gradient(125deg, #4338ca 0%, #7c3aed 48%, #0284c7 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+html.light .nexora-landing .hero-description {
+    color: #475569;
+}
+
+html.light .nexora-landing .hero-primary-button {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 58%, #0284c7 100%);
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 14px 30px -10px rgba(79, 70, 229, 0.52);
+}
+
+html.light .nexora-landing .hero-primary-button:hover {
+    filter: brightness(1.06);
+    color: #ffffff;
+    box-shadow: 0 18px 36px -10px rgba(79, 70, 229, 0.62);
+    transform: translateY(-2px);
+}
+
+html.light .nexora-landing .hero-secondary-button {
+    background: #ffffff;
+    color: #3730a3;
+    border: 1.5px solid #c7d2fe;
+    box-shadow: 0 8px 20px -10px rgba(79, 70, 229, 0.22);
+}
+
+html.light .nexora-landing .hero-secondary-button svg {
+    color: #0284c7;
+}
+
+html.light .nexora-landing .hero-secondary-button:hover {
+    background: #eef2ff;
+    border-color: #6366f1;
+    color: #312e81;
+    transform: translateY(-2px);
+}
+
+html.light .nexora-landing .hero-trust-note {
+    color: #475569;
+}
+
+html.light .nexora-landing .hero-trust-note svg {
+    color: #059669;
+}
+
+/* ---------- Hero 3D Visual Floating Cards (Crisp Frosted White) ---------- */
+html.light .nexora-landing .visual-top-label,
+html.light .nexora-landing .floating-label {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(99, 102, 241, 0.18);
+    color: #1e293b;
+    box-shadow:
+        0 14px 30px -12px rgba(15, 23, 42, 0.14),
+        0 2px 6px rgba(99, 102, 241, 0.08);
+}
+
+html.light .nexora-landing .visual-caption {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(99, 102, 241, 0.18);
+    box-shadow:
+        0 18px 36px -14px rgba(15, 23, 42, 0.15),
+        0 2px 8px rgba(99, 102, 241, 0.08);
+}
+
+html.light .nexora-landing .visual-caption .caption-icon {
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    color: #4f46e5;
+}
+
+html.light .nexora-landing .visual-caption strong {
+    color: #0f172a;
+}
+
+html.light .nexora-landing .visual-caption small {
+    color: #64748b;
+}
+
+html.light .nexora-landing .hero-scroll {
+    color: #64748b;
+}
+
+html.light .nexora-landing .hero-scroll:hover {
+    color: #4f46e5;
+}
+
+/* ---------- Section Headings ---------- */
+html.light .nexora-landing .section-kicker {
+    display: inline-block;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    color: #4338ca;
+    font-weight: 700;
+}
+
+html.light .nexora-landing .section-heading h2,
+html.light .nexora-landing .connection-heading h2 {
+    color: #0b1120;
+}
+
+html.light .nexora-landing .section-heading h2 span,
+html.light .nexora-landing .connection-heading h2 span {
+    background: linear-gradient(125deg, #4338ca 0%, #7c3aed 50%, #0284c7 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+html.light .nexora-landing .section-heading p,
+html.light .nexora-landing .connection-heading p {
+    color: #475569;
+}
+
+/* ---------- Features Cards ("THE NEXORA DIFFERENCE") ---------- */
+html.light .nexora-landing .feature-card {
+    background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%);
+    border: 1px solid #e2e8f0;
+    box-shadow:
+        0 14px 34px -18px rgba(15, 23, 42, 0.14),
+        0 2px 6px rgba(99, 102, 241, 0.04);
+    transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+html.light .nexora-landing .feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow:
+        0 24px 44px -18px rgba(79, 70, 229, 0.2),
+        0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+html.light .nexora-landing .feature-card.feature-violet:hover {
+    border-color: #a5b4fc;
+}
+
+html.light .nexora-landing .feature-card.feature-cyan:hover {
+    border-color: #67e8f9;
+}
+
+html.light .nexora-landing .feature-card.feature-pink:hover {
+    border-color: #f9a8d4;
+}
+
+html.light .nexora-landing .feature-violet .feature-icon {
+    background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+    border: 1px solid #c7d2fe;
+    color: #4f46e5;
+}
+
+html.light .nexora-landing .feature-cyan .feature-icon {
+    background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+    border: 1px solid #a5f3fc;
+    color: #0284c7;
+}
+
+html.light .nexora-landing .feature-pink .feature-icon {
+    background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+    border: 1px solid #fbcfe8;
+    color: #db2777;
+}
+
+html.light .nexora-landing .feature-number {
+    color: #94a3b8;
+    font-weight: 700;
+}
+
+html.light .nexora-landing .feature-card h3 {
+    color: #0f172a;
+}
+
+html.light .nexora-landing .feature-card p {
+    color: #475569;
+}
+
+html.light .nexora-landing .feature-link {
+    color: #4f46e5;
+    font-weight: 600;
+}
+
+html.light .nexora-landing .feature-cyan .feature-link {
+    color: #0284c7;
+}
+
+html.light .nexora-landing .feature-pink .feature-link {
+    color: #db2777;
+}
+
+html.light .nexora-landing .feature-link:hover {
+    opacity: 0.85;
+}
+
+/* ---------- Connection Path Cards ("Different paths. One place to connect.") ---------- */
+html.light .nexora-landing .landing-connections {
+    background: linear-gradient(
+        180deg,
+        rgba(238, 242, 255, 0.5) 0%,
+        rgba(248, 250, 255, 0) 100%
+    );
+}
+
+html.light .nexora-landing .connection-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow:
+        0 14px 32px -18px rgba(15, 23, 42, 0.14),
+        0 2px 6px rgba(99, 102, 241, 0.04);
+    transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+html.light .nexora-landing .connection-card:hover {
+    transform: translateY(-5px);
+    border-color: #a5b4fc;
+    box-shadow:
+        0 24px 44px -18px rgba(79, 70, 229, 0.2),
+        0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+html.light .nexora-landing .connection-card:nth-child(1) .connection-icon {
+    background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+    border: 1px solid #a5f3fc;
+    color: #0891b2;
+}
+
+html.light .nexora-landing .connection-card:nth-child(2) .connection-icon {
+    background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+    border: 1px solid #c7d2fe;
+    color: #4f46e5;
+}
+
+html.light .nexora-landing .connection-card:nth-child(3) .connection-icon {
+    background: linear-gradient(135deg, #fdf2f8 0%, #fae8ff 100%);
+    border: 1px solid #f5d0fe;
+    color: #c026d3;
+}
+
+html.light .nexora-landing .connection-card h3 {
+    color: #0f172a;
+}
+
+html.light .nexora-landing .connection-card p {
+    color: #475569;
+}
+
+/* ---------- Bottom CTA Centerpiece Banner ("The next chapter could start with hello.") ---------- */
+html.light .nexora-landing .landing-about {
+    background:
+        radial-gradient(circle at 18% 30%, rgba(34, 211, 238, 0.24), transparent 44%),
+        radial-gradient(circle at 85% 80%, rgba(167, 139, 250, 0.3), transparent 48%),
+        linear-gradient(135deg, #312e81 0%, #4f46e5 52%, #6d28d9 100%);
+    border: 1px solid rgba(165, 180, 252, 0.35);
+    box-shadow: 0 28px 60px -22px rgba(79, 70, 229, 0.5);
+}
+
+html.light .nexora-landing .landing-about .section-kicker {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #e0f2fe;
+}
+
+html.light .nexora-landing .landing-about .about-content h2 {
+    color: #ffffff;
+}
+
+html.light .nexora-landing .landing-about .about-content h2 span {
+    background: linear-gradient(120deg, #67e8f9 0%, #e0f2fe 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+html.light .nexora-landing .landing-about .about-content p {
+    color: #e0e7ff;
+}
+
+/* Inverted crisp white CTA button on the royal indigo banner */
+html.light .nexora-landing .landing-about .hero-primary-button {
+    background: #ffffff;
+    color: #4338ca;
+    box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.32);
+}
+
+html.light .nexora-landing .landing-about .hero-primary-button:hover {
+    background: #f8fafc;
+    color: #312e81;
+    box-shadow: 0 18px 34px -10px rgba(15, 23, 42, 0.4);
+}
+
+html.light .nexora-landing .landing-about .about-orbit-ring {
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+html.light .nexora-landing .landing-about .about-orbit-core {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    color: #ffffff;
+    box-shadow: 0 0 40px rgba(103, 232, 249, 0.28);
+}
+
+/* ---------- Footer ---------- */
+html.light .nexora-landing .landing-footer {
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+}
+
+html.light .nexora-landing .landing-footer > p,
+html.light .nexora-landing .footer-copyright,
+html.light .nexora-landing .footer-developer-credit {
+    color: #64748b;
+}
+
+html.light .nexora-landing .footer-links a {
+    color: #475569;
+    font-weight: 500;
+}
+
+html.light .nexora-landing .footer-links a:hover {
+    color: #4f46e5;
+}
+
+html.light .nexora-landing .footer-developer-credit a {
+    color: #4f46e5;
+    font-weight: 600;
+}
+
+html.light .nexora-landing .footer-developer-credit a:hover {
+    color: #3730a3;
+}

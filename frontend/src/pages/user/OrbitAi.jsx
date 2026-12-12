@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
     Bot,
     Check,
@@ -74,6 +74,8 @@ const OrbitAi = () => {
     const [isSending, setIsSending] = useState(false);
     const [connectingIds, setConnectingIds] = useState({});
     const [openingChatIds, setOpeningChatIds] = useState({});
+    const location = useLocation();
+    const initialPromptRanRef = useRef(false);
 
     useEffect(() => {
         try {
@@ -164,6 +166,20 @@ const OrbitAi = () => {
             setIsSending(false);
         }
     };
+
+    useEffect(() => {
+        if (initialPromptRanRef.current) return;
+
+        const params = new URLSearchParams(location.search);
+        const incomingPrompt =
+            location.state?.initialPrompt || params.get("q") || "";
+
+        if (incomingPrompt.trim()) {
+            initialPromptRanRef.current = true;
+            handleSend(incomingPrompt.trim());
+            navigate("/orbit-ai", { replace: true, state: null });
+        }
+    }, [location.search, location.state]);
 
     const handleConnect = async (targetUserId) => {
         if (connectingIds[targetUserId]) return;
