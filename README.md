@@ -34,7 +34,7 @@ Nexora helps users discover nearby people through geographical proximity, embedd
 - [Real-Time Messaging](#-real-time-messaging)
 - [Security and Privacy](#-security-and-privacy)
 - [API Testing](#-api-testing)
-- [Screenshots](#-screenshots)
+- [Showcase Video](#-showcase-video)
 - [Development Progress](#-development-progress)
 - [Author](#-author)
 
@@ -193,7 +193,7 @@ Discovery coordinates are stored as GeoJSON `Point` objects with **longitude fir
 }
 ```
 
-Nexora separates public discovery location fields from sensitive user location metadata and uses explicit field selection so private coordinates, password hashes, and refresh tokens are never leaked in discovery responses.
+Nexora separates public discovery location fields from sensitive user location metadata and uses explicit field selection so private coordinates, password hashes, and refresh tokens are not exposed in discovery responses.
 
 ---
 
@@ -298,7 +298,7 @@ nexora/
 │   ├── package.json
 │   └── vite.config.js
 │
-├── screenshots/                      # Application UI screenshots
+├── screenshots/                      # Video preview banner asset (home.png)
 ├── docker-compose.yml                # Multi-container orchestration
 └── README.md
 ```
@@ -307,7 +307,7 @@ nexora/
 
 ## 🐳 Dockerization
 
-Nexora is fully containerized with separate Dockerfiles for the frontend and backend, orchestrated via **Docker Compose** for consistent local execution.
+Nexora is containerized with separate Dockerfiles for the frontend and backend, orchestrated via **Docker Compose** for consistent local execution.
 
 | Service | Technology | Container Port | Host Port |
 | --- | --- | ---: | ---: |
@@ -576,10 +576,10 @@ Nexora's Socket.IO layer delivers low-latency communication with strict access g
 
 ## 📮 API Testing
 
-Postman collections verify end-to-end API behavior across five test suites:
+Postman collections verify end-to-end API behavior across four test suites:
 
 - **Authentication & Demo Sandbox:** Registration, login, refresh-token rotation, logout, restricted accounts, and 1-Click Demo session handling.
-- **Spatial & AI Discovery:** Radius boundary checks (`2 km – 1000 km`), `$nearSphere` accuracy, semantic/natural-language search, and sensitive-field redaction. - **Connections & Real-Time Chat:** Request lifecycle, participant-only access enforcement, cursor pagination, presence, and read receipts. - **Admin & AI Moderation:** Registration toggles, maintenance mode, evidence retrieval, and Gemini screenshot moderation responses.  ---  ## 📸 Screenshots  ### Authentication  \vert{} Login \vert{} Registration \vert{} \vert{} --- \vert{} --- \vert{} \vert{} ![Nexora Login](screenshots/login.png) \vert{} ![Nexora Registration](screenshots/register.png) \vert{}  ### Core Application  **Home Dashboard**  ![Nexora Home Dashboard](screenshots/home.png)  **Profile and Interests**  ![Nexora Profile](screenshots/profile.png)  **Connections**  ![Nexora Connections](screenshots/connections.png)  **Messaging**  ![Nexora Messaging](screenshots/messages.png)  ### Administration  **Admin Dashboard**  ![Nexora Admin Dashboard](screenshots/admin-dashboard.png)  **User Management**  ![Nexora Admin User Management](screenshots/admin-users.png)  **Reports and Settings**  \vert{} Reports \vert{} Settings \vert{} \vert{} --- \vert{} --- \vert{} \vert{} ![Nexora Admin Reports](screenshots/admin-reports.png) \vert{} ![Nexora Admin Settings](screenshots/admin-settings.png) \vert{}  ---  ## 🧪 Development Progress  - ✅ Full-stack React + Tailwind CSS frontend and Node.js + Express backend (30+ REST APIs) - ✅ JWT access/refresh-token rotation in HTTP-only `SameSite=Strict` cookies & strict CORS - ✅ Zod runtime payload validation & centralized error handling - ✅ MongoDB `2dsphere` GeoJSON geospatial discovery (`$nearSphere`)
+- **Spatial & AI Discovery:** Radius boundary checks (`2 km – 1000 km`), `$nearSphere` accuracy, semantic/natural-language search, and sensitive-field redaction. - **Connections & Real-Time Chat:** Request lifecycle, participant-only access enforcement, cursor pagination, presence, and read receipts. - **Admin & AI Moderation:** Registration toggles, maintenance mode, evidence retrieval, and Gemini screenshot moderation responses.  ---  ## 🎬 Showcase Video  [![Watch the Nexora v2 Showcase Video](screenshots/home.png)](https://www.youtube.com/watch?v=TTsq2KvNajo)  ▶️ **[Watch Full Nexora v2 Walkthrough (~14.5 min)](https://www.youtube.com/watch?v=TTsq2KvNajo)** — Covers GeoJSON proximity discovery, Orbit AI Concierge, semantic matching, real-time Socket.IO messaging with online presence & read receipts, Gemini multimodal screenshot moderation, and the 1-Click Demo Sandbox.  ---  ## 🧪 Development Progress  - ✅ Full-stack React + Tailwind CSS frontend and Node.js + Express backend (30+ REST APIs) - ✅ JWT access/refresh-token rotation in HTTP-only `SameSite=Strict` cookies & strict CORS - ✅ Zod runtime payload validation & centralized error handling - ✅ MongoDB `2dsphere` GeoJSON geospatial discovery (`$nearSphere`)
 - ✅ Embedding-based semantic profile matching
 - ✅ Natural-language people search & **Orbit AI Concierge** (Gemini API)
 - ✅ Real-time Socket.IO messaging with **online presence**, **read receipts**, and cursor pagination
